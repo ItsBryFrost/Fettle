@@ -111,3 +111,7 @@ The version number lives in `package.json`.
 
 `website/changelog.json` is for the app and the website, in three languages. Finished work waits in `next`, and `npm version`
 turns that into the release. Without patch notes it fails.
+
+## License
+
+[GPL-3.0](LICENSE). You can use, change and share Fettle. If you share a changed version, share its code under the same license.
