@@ -1,0 +1,76 @@
+/*
+ * Every color in Fettle, with a dark and a light value. Screens only use these names.
+ * Repair bench: a cutting mat, paper labels, and copper for whatever is moving.
+ */
+:root {
+  color-scheme: dark;
+
+  --chrome: #17382f; /* title bar, settings page */
+  --chrome-hover: #23493e;
+  --on-chrome: #f4efe2;
+  --on-chrome-2: #b3cbc1;
+  --edge: #356354;
+
+  --mat: #1f5c4c;
+  --mat-line: #2a6958;
+  --mat-line-strong: #3f8270;
+  --on-mat: #f4efe2;
+
+  --paper: #f4efe2;
+  --on-paper: #17382f;
+  --on-paper-2: #4a6259;
+  --paper-line: #cfc9b6;
+
+  --shell: #f4efe2; /* the controller */
+  --shell-part: #e0d9c5;
+  --ink: #17382f;
+
+  --dial: #17382f;
+  --dial-edge: #f4efe2;
+  --dial-line: #3f8270;
+
+  --copper: #ff8a5b; /* fills and drawings */
+  --copper-hover: #ffa17a;
+  --on-copper: #17382f;
+  --trace: #ff8a5b; /* copper lines on the mat and the dials */
+  --todo: #d9541e; /* outlines on the controller, which is light in both themes */
+  --focus: #ffc4a8;
+
+  --behind: #0b1f19b3; /* over the page, behind a question */
+  --danger: #b3261e;
+  --on-danger: #ffffff;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --chrome: #f4efe2;
+  --chrome-hover: #e5dec9;
+  --on-chrome: #17382f;
+  --on-chrome-2: #4a6259;
+  --edge: #bdb69f;
+
+  --mat: #c3dccf;
+  --mat-line: #b4d1c3;
+  --mat-line-strong: #93baa8;
+  --on-mat: #17382f;
+
+  --paper: #fffdf6;
+  --paper-line: #d8d2c0;
+
+  --shell: #fffdf6;
+  --shell-part: #e8e2d1;
+
+  --dial: #fffdf6;
+  --dial-edge: #17382f;
+  --dial-line: #b4d1c3;
+
+  --trace: #c4481a;
+  --focus: #a33a12;
+}
+
+:root {
+  /* Comes with Windows: narrow, made for road signs and drawings. */
+  --font: Bahnschrift, "Segoe UI", sans-serif;
+  --top-h: 44px;
+}

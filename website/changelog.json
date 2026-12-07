@@ -1,0 +1,77 @@
+{
+  "next": [
+    {
+      "title": {
+        "en": "See your controller live",
+        "pt": "Veja seu controle ao vivo",
+        "es": "Mira tu mando en vivo"
+      },
+      "text": {
+        "en": "Connect a controller by cable, receiver or Bluetooth, and the drawing on the Bench copies every stick, trigger and button.",
+        "pt": "Conecte um controle por cabo, receptor ou Bluetooth, e o desenho na Bancada copia cada analógico, gatilho e botão.",
+        "es": "Conecta un mando por cable, receptor o Bluetooth, y el dibujo del Banco copia cada stick, gatillo y botón."
+      }
+    },
+    {
+      "title": {
+        "en": "A one-minute checkup",
+        "pt": "Um checkup de um minuto",
+        "es": "Un chequeo de un minuto"
+      },
+      "text": {
+        "en": "Five short tests give your controller a score and say what's worn. You can save a picture to share, and compare with earlier checkups.",
+        "pt": "Cinco testes curtos dão uma nota ao seu controle e dizem o que está gasto. Você pode salvar uma imagem para compartilhar e comparar com checkups anteriores.",
+        "es": "Cinco pruebas cortas le dan una nota a tu mando y dicen qué está gastado. Puedes guardar una imagen para compartir y comparar con chequeos anteriores."
+      }
+    },
+    {
+      "title": {
+        "en": "Fix a drifting stick",
+        "pt": "Corrija um analógico com drift",
+        "es": "Corrige un stick con drift"
+      },
+      "text": {
+        "en": "Give PS4 and PS5 sticks a new center by cable. You try it first, and nothing is permanent until you save it. On a normal PS5 controller, the original can be put back later.",
+        "pt": "Dê um novo centro aos analógicos de PS4 e PS5 pelo cabo. Você testa primeiro, e nada é permanente até você salvar. No controle normal de PS5, dá para voltar ao original depois.",
+        "es": "Da un nuevo centro a los sticks de PS4 y PS5 por cable. Primero lo pruebas, y nada es permanente hasta que lo guardes. En el mando normal de PS5, puedes volver al original después."
+      }
+    },
+    {
+      "title": {
+        "en": "Lights, triggers and rumble",
+        "pt": "Luzes, gatilhos e vibração",
+        "es": "Luces, gatillos y vibración"
+      },
+      "text": {
+        "en": "Choose the light color of PS4 and PS5 controllers and how the PS5 triggers feel, and keep it for each controller. Rumble can be tested on most brands.",
+        "pt": "Escolha a cor da luz dos controles de PS4 e PS5 e como os gatilhos do PS5 respondem, e guarde isso para cada controle. A vibração pode ser testada na maioria das marcas.",
+        "es": "Elige el color de la luz de los mandos de PS4 y PS5 y cómo se sienten los gatillos de PS5, y guárdalo para cada mando. La vibración se puede probar en la mayoría de las marcas."
+      }
+    },
+    {
+      "title": {
+        "en": "A warning before the battery runs out",
+        "pt": "Um aviso antes de a bateria acabar",
+        "es": "Un aviso antes de que se acabe la batería"
+      },
+      "text": {
+        "en": "At 10%, a PS4 or PS5 controller flashes yellow and red and rumbles three times. You can turn this off in Settings.",
+        "pt": "Com 10%, um controle de PS4 ou PS5 pisca em amarelo e vermelho e vibra três vezes. Você pode desativar isso em Configurações.",
+        "es": "Al 10 %, un mando de PS4 o PS5 parpadea en amarillo y rojo y vibra tres veces. Puedes desactivarlo en Configuración."
+      }
+    },
+    {
+      "title": {
+        "en": "Keep your records safe",
+        "pt": "Guarde seus registros com segurança",
+        "es": "Guarda tus registros a salvo"
+      },
+      "text": {
+        "en": "Back up checkups, original calibrations and settings to one file, and restore them here or on another PC.",
+        "pt": "Salve checkups, calibrações originais e configurações em um só arquivo e restaure neste ou em outro PC.",
+        "es": "Guarda chequeos, calibraciones originales y configuración en un solo archivo y restáuralos aquí o en otro PC."
+      }
+    }
+  ],
+  "releases": []
+}

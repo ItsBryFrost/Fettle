@@ -1,0 +1,171 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Question } from "./components/Question.tsx";
+import { WindowControls } from "./components/WindowControls.tsx";
+import { answerClosing, inApp, loadSettings, logError, onClosing, onControllers, onHidden, preview, saveSettings, uiReady, type Settings } from "./lib/api.ts";
+import { setLanguage, systemLanguage, t, useLanguage, type Lang } from "./lib/i18n.ts";
+import { forgetOthers } from "./lib/light.ts";
+import type { Controller } from "./lib/pad.ts";
+import { useToast } from "./lib/toasts.tsx";
+import { BenchView } from "./views/BenchView.tsx";
+import { CalibrateView } from "./views/CalibrateView.tsx";
+import { CheckupView } from "./views/CheckupView.tsx";
+import { LightsView } from "./views/LightsView.tsx";
+import { SettingsView } from "./views/SettingsView.tsx";
+
+const PAGES = ["bench", "checkup", "calibrate", "lights", "settings"] as const;
+type Page = (typeof PAGES)[number];
+
+const windowsIsLight = window.matchMedia("(prefers-color-scheme: light)");
+
+function applyTheme(theme: Settings["theme"]) {
+  const light = theme === "system" ? windowsIsLight.matches : theme === "light";
+  document.documentElement.dataset.theme = light ? "light" : "dark";
+  if (inApp) {
+    // What shows for a moment at the edges while the window is being resized.
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--chrome").trim();
+    getCurrentWindow().setBackgroundColor(color as `#${string}`).catch((e) => logError(String(e)));
+  }
+}
+
+const asLang = (code: string | null): Lang => (code === "en" || code === "pt" || code === "es" ? code : systemLanguage());
+
+export default function App() {
+  useLanguage();
+  const toast = useToast();
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [page, setPage] = useState<Page>((preview.get("page") as Page | null) ?? "bench");
+  const [controllers, setControllers] = useState<Controller[] | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+  const main = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let current = true;
+    loadSettings()
+      .catch((e) => {
+        logError(String(e));
+        return { settings: { theme: "system", language: null, onClose: "ask", warnBattery: true } as Settings, recovered: false };
+      })
+      .then(({ settings, recovered }) => {
+        if (!current) return;
+        setLanguage(asLang(settings.language));
+        applyTheme(settings.theme);
+        setSettings(settings);
+        if (recovered) toast({ text: t("set.recovered"), tone: "error" });
+      });
+    const stops = [
+      onControllers((list) => {
+        forgetOthers(list);
+        setControllers(list);
+      }),
+      onClosing(() => setClosing(true)),
+      // Nobody is looking, so a calibration can't go on. Leaving its page ends it.
+      onHidden(() => setPage((p) => (p === "calibrate" ? "bench" : p))),
+    ];
+    return () => {
+      current = false;
+      stops.forEach((stop) => stop());
+    };
+  }, [toast]);
+
+  // Show the window once there's something in it.
+  const ready = settings !== null;
+  useEffect(() => {
+    if (ready) uiReady().catch((e) => logError(String(e)));
+  }, [ready]);
+
+  const theme = settings?.theme;
+  useEffect(() => {
+    if (!theme) return;
+    const follow = () => applyTheme(theme);
+    windowsIsLight.addEventListener("change", follow);
+    return () => windowsIsLight.removeEventListener("change", follow);
+  }, [theme]);
+
+  const change = (next: Settings) => {
+    setSettings(next);
+    setLanguage(asLang(next.language));
+    applyTheme(next.theme);
+    saveSettings(next).catch((e) => toast({ text: String(e), tone: "error" }));
+  };
+
+  const answer = (how: "stay" | "quit" | "cancel", always = false) => {
+    setClosing(false);
+    const done = () => answerClosing(how).catch((e) => toast({ text: String(e), tone: "error" }));
+    if (!settings || !always || how === "cancel") return void done();
+    const next = { ...settings, onClose: how };
+    setSettings(next);
+    // Saved before Fettle is gone. If that fails, it only asks again next time.
+    void saveSettings(next).catch((e) => logError(String(e))).then(done);
+  };
+
+  const turnPage = useCallback((by: number) => {
+    setPage((p) => PAGES[(PAGES.indexOf(p) + by + PAGES.length) % PAGES.length]);
+    nav.current?.focus();
+  }, []);
+
+  // Ctrl+Tab turns pages from anywhere. In the menu, Tab does too, Enter goes into the page, Esc comes back.
+  const onKeyDown = (e: KeyboardEvent) => {
+    const inMenu = nav.current?.contains(e.target as Node) ?? false;
+    if (e.key === "Tab" && (e.ctrlKey || inMenu)) {
+      e.preventDefault();
+      turnPage(e.shiftKey ? -1 : 1);
+    } else if (e.key === "Enter" && inMenu) {
+      e.preventDefault();
+      const first = main.current?.querySelector<HTMLElement>("button:not(:disabled)");
+      (first ?? main.current)?.focus();
+    } else if (e.key === "Escape" && !inMenu) {
+      nav.current?.focus();
+    }
+  };
+
+  if (!settings) return null;
+  const choice = { controllers, chosen, onChoose: setChosen };
+  return (
+    <div className="app" onKeyDown={onKeyDown}>
+      <header className="top" data-tauri-drag-region>
+        <svg className="mark" viewBox="0 0 24 24" aria-hidden>
+          <circle className="mark-ring" cx="12" cy="12" r="8.5" />
+          <path className="mark-ring" d="M12 1v5M12 18v5M1 12h5M18 12h5" />
+          <circle className="mark-stick" cx="12" cy="12" r="4.5" />
+        </svg>
+        <span className="wordmark" data-tauri-drag-region>Fettle</span>
+        <nav ref={nav} tabIndex={0} aria-label={t("nav.label")}>
+          {PAGES.map((p) => (
+            <button key={p} tabIndex={-1} aria-current={p === page ? "page" : undefined} onClick={() => setPage(p)}>
+              {t(`nav.${p}`)}
+            </button>
+          ))}
+        </nav>
+        <WindowControls />
+      </header>
+      <main ref={main} tabIndex={-1}>
+        {page === "bench" && <BenchView {...choice} onCheckup={() => setPage("checkup")} />}
+        {page === "checkup" && <CheckupView {...choice} onCalibrate={() => setPage("calibrate")} />}
+        {page === "calibrate" && <CalibrateView {...choice} onCheckup={() => setPage("checkup")} />}
+        {page === "lights" && <LightsView {...choice} warns={settings.warnBattery} />}
+        {page === "settings" && <SettingsView settings={settings} onChange={change} />}
+      </main>
+      {closing && <ClosingQuestion onAnswer={answer} />}
+    </div>
+  );
+}
+
+function ClosingQuestion({ onAnswer }: { onAnswer: (how: "stay" | "quit" | "cancel", always?: boolean) => void }) {
+  const [always, setAlways] = useState(false);
+  return (
+    <Question title={t("closing.title")} onNo={() => onAnswer("cancel")}>
+      <p>{t("closing.text")}</p>
+      <label className="check">
+        <input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} />
+        {t("closing.always")}
+      </label>
+      <div className="actions">
+        <button className="btn btn-primary" data-first onClick={() => onAnswer("stay", always)}>{t("closing.stay")}</button>
+        <button className="btn" onClick={() => onAnswer("quit", always)}>{t("closing.quit")}</button>
+      </div>
+    </Question>
+  );
+}
