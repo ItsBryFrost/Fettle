@@ -263,6 +263,11 @@ pub async fn calibration_back(app: AppHandle, unit: String) -> Result<bool, Stri
 }
 
 /// Fettle is closing: don't leave a controller in the middle of finding its center.
+/// A controller has a trial in it, or is being asked something.
+pub fn busy(app: &AppHandle) -> bool {
+    app.state::<Trial>().0.try_lock().map_or(true, |centering| centering.is_some())
+}
+
 pub fn closing(app: &AppHandle) {
     if let Ok(mut centering) = app.state::<Trial>().0.try_lock() {
         if let Some(mut c) = centering.take() {

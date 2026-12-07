@@ -32,12 +32,21 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
+    "homepage": "https://github.com/ItsBryFrost/Fettle",
     "targets": ["nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "publisher": "Rubber Duck Studio",
     "copyright": "© 2026 Rubber Duck Studio",
     "category": "Utility",
     "shortDescription": "Check, calibrate and tune your game controllers.",
-    "windows": { "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico", "compression": "lzma" } }
+    "windows": { "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico", "compression": "lzma", "languages": ["English", "PortugueseBR", "Spanish"], "installerHooks": "installer.nsh" } }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRCNUJBQjhDMTZGMTIzQkYKUldTL0kvRVdqS3RiUzcxbjN5bjRDS0dLSlN3RTVseUdzbWl2S0h1c3RnSndTMmxsTHppKzZ3L3gK",
+      "endpoints": ["https://github.com/ItsBryFrost/Fettle/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { grade, type PastCheckup, type Result } from "./checkup.ts";
 import type { EFFECTS, Light, Profile, RingEffect, Triggers } from "./light.ts";
+import type { Release } from "./notes.ts";
 import { B, SLICES, type Controller, type Family, type Frame, type Point } from "./pad.ts";
 
 /**
@@ -14,7 +15,7 @@ import { B, SLICES, type Controller, type Family, type Frame, type Point } from 
  * command that goes wrong, and `view` a moment (see `demoPhase`). `low` is an empty battery. On `page=lights`, `kept` is a saved color
  * and `fail` is `light`, `triggers`, `keep`,
  * `rumble`, `effect`, `sound` or `ring`, and `noring` is an 8BitDo without light control. `closing` asks the question about closing the window. On `page=settings`, `view` is `notes`, `report` or `restore`, and `fail`
- * is `backup` or `restore`.
+ * is `backup`, `restore` or `check`. `update` offers a new version (`update=new` and `update=installing` open its windows), `fail=install` fails to install it, and `updated` is the first start after one.
  */
 export const inApp = "__TAURI_INTERNALS__" in window;
 export const preview = new URLSearchParams(inApp ? "" : location.search);
@@ -24,10 +25,10 @@ export type Theme = "system" | "light" | "dark";
 export type OnClose = "ask" | "stay" | "quit";
 export type Settings = { theme: Theme; language: string | null; onClose: OnClose; warnBattery: boolean };
 
-export async function loadSettings(): Promise<{ settings: Settings; recovered: boolean }> {
+export async function loadSettings(): Promise<{ settings: Settings; recovered: boolean; updated: boolean }> {
   if (inApp) return invoke("load_settings");
   const settings = { theme: (preview.get("theme") ?? "system") as Theme, language: preview.get("lang"), onClose: "ask" as const, warnBattery: true };
-  return { settings, recovered: preview.has("recovered") };
+  return { settings, recovered: preview.has("recovered"), updated: preview.has("updated") };
 }
 
 async function call(command: string, args?: Record<string, unknown>): Promise<void> {
@@ -97,6 +98,31 @@ export const feltSound = async (id: string): Promise<number | null> => (inApp ? 
 async function pretend(step: string, run: () => Promise<void>) {
   if (preview.get("fail") === step) throw "The controller didn't take it.";
   await run();
+}
+
+/** A version newer than this one, or `null`. */
+export type NewVersion = { version: string; releases: unknown };
+export async function checkUpdate(): Promise<NewVersion | null> {
+  if (inApp) return invoke("check_update");
+  await pretend("check", async () => {});
+  if (!preview.has("update")) return null;
+  const { next } = (await import("../../website/changelog.json")).default;
+  const release: Release = { version: "9.9.0", date: "2026-12-07", changes: next };
+  return { version: "9.9.0", releases: [release] };
+}
+/** Only comes back when it didn't work. */
+export async function installUpdate(): Promise<void> {
+  if (inApp) return invoke("install_update");
+  await pretend("install", () => new Promise(() => {}));
+}
+/** 0 to 100. */
+export function onUpdateProgress(fn: (percent: number) => void): () => void {
+  if (!inApp) {
+    fn(64);
+    return () => {};
+  }
+  const unlisten = listen<number>("update-progress", (e) => fn(e.payload));
+  return () => void unlisten.then((off) => off());
 }
 
 /** Someone closes the window while a controller needs Fettle. It stays open until `answerClosing`. */

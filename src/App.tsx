@@ -1,12 +1,14 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Question } from "./components/Question.tsx";
+import { UpdateCard } from "./components/UpdateCard.tsx";
 import { WindowControls } from "./components/WindowControls.tsx";
 import { answerClosing, inApp, loadSettings, logError, onClosing, onControllers, onHidden, preview, saveSettings, uiReady, type Settings } from "./lib/api.ts";
 import { setLanguage, systemLanguage, t, useLanguage, type Lang } from "./lib/i18n.ts";
 import { forgetOthers } from "./lib/light.ts";
 import type { Controller } from "./lib/pad.ts";
 import { useToast } from "./lib/toasts.tsx";
+import { useUpdates } from "./lib/useUpdates.ts";
 import { BenchView } from "./views/BenchView.tsx";
 import { CalibrateView } from "./views/CalibrateView.tsx";
 import { CheckupView } from "./views/CheckupView.tsx";
@@ -38,6 +40,8 @@ export default function App() {
   const [controllers, setControllers] = useState<Controller[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
+  const [notes, setNotes] = useState(preview.get("view") === "notes");
+  const updates = useUpdates();
   const nav = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
 
@@ -46,14 +50,19 @@ export default function App() {
     loadSettings()
       .catch((e) => {
         logError(String(e));
-        return { settings: { theme: "system", language: null, onClose: "ask", warnBattery: true } as Settings, recovered: false };
+        return { settings: { theme: "system", language: null, onClose: "ask", warnBattery: true } as Settings, recovered: false, updated: false };
       })
-      .then(({ settings, recovered }) => {
+      .then(({ settings, recovered, updated }) => {
         if (!current) return;
         setLanguage(asLang(settings.language));
         applyTheme(settings.theme);
         setSettings(settings);
         if (recovered) toast({ text: t("set.recovered"), tone: "error" });
+        const read = () => {
+          setNotes(true);
+          setPage("settings");
+        };
+        if (updated) toast({ text: t("update.done", { v: __APP_VERSION__ }), tone: "info", action: { label: t("update.new"), run: read } });
       });
     const stops = [
       onControllers((list) => {
@@ -101,6 +110,11 @@ export default function App() {
     void saveSettings(next).catch((e) => logError(String(e))).then(done);
   };
 
+  // Coming back to Settings later shows Settings.
+  useEffect(() => {
+    if (page !== "settings") setNotes(false);
+  }, [page]);
+
   const turnPage = useCallback((by: number) => {
     setPage((p) => PAGES[(PAGES.indexOf(p) + by + PAGES.length) % PAGES.length]);
     nav.current?.focus();
@@ -141,12 +155,13 @@ export default function App() {
         </nav>
         <WindowControls />
       </header>
+      <UpdateCard updates={updates} />
       <main ref={main} tabIndex={-1}>
         {page === "bench" && <BenchView {...choice} onCheckup={() => setPage("checkup")} />}
         {page === "checkup" && <CheckupView {...choice} onCalibrate={() => setPage("calibrate")} />}
         {page === "calibrate" && <CalibrateView {...choice} onCheckup={() => setPage("checkup")} />}
         {page === "lights" && <LightsView {...choice} warns={settings.warnBattery} />}
-        {page === "settings" && <SettingsView settings={settings} onChange={change} />}
+        {page === "settings" && <SettingsView settings={settings} onChange={change} updates={updates} notes={notes} onNotes={setNotes} />}
       </main>
       {closing && <ClosingQuestion onAnswer={answer} />}
     </div>

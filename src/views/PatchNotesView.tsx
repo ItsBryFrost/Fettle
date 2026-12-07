@@ -2,10 +2,8 @@ import { useEffect, useRef } from "react";
 import changelog from "../../website/changelog.json";
 import { date } from "../lib/format.ts";
 import { getLanguage, t } from "../lib/i18n.ts";
+import type { Change, Release } from "../lib/notes.ts";
 
-type Text = { en: string; pt: string; es: string };
-type Change = { title: Text; text: Text };
-type Release = { version: string; date: string; changes: Change[] };
 const { next, releases } = changelog as { next: Change[]; releases: Release[] };
 
 /** Newest first. What isn't released yet only shows in copies built before the release. */
@@ -23,21 +21,27 @@ export function PatchNotesView({ onBack }: { onBack: () => void }) {
 }
 
 function Changes({ title, when, changes }: { title: string; when?: string; changes: Change[] }) {
-  const lang = getLanguage();
   return (
     <section>
       <div>
         <h2>{title}</h2>
         {when && <p>{when}</p>}
       </div>
-      <div>
-        {changes.map((c) => (
-          <article key={c.title.en}>
-            <h3>{c.title[lang]}</h3>
-            <p>{c.text[lang]}</p>
-          </article>
-        ))}
-      </div>
+      <ChangeList changes={changes} />
     </section>
+  );
+}
+
+export function ChangeList({ changes }: { changes: Change[] }) {
+  const lang = getLanguage();
+  return (
+    <div className="changes">
+      {changes.map((c) => (
+        <article key={c.title.en}>
+          <h3>{c.title[lang]}</h3>
+          <p>{c.text[lang]}</p>
+        </article>
+      ))}
+    </div>
   );
 }

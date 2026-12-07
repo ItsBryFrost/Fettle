@@ -1,0 +1,51 @@
+# A version tag (v1.2.3) builds and signs the installer and puts it in a DRAFT release.
+# Publishing the draft is what makes installed copies offer the update. See RELEASING.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: The tag is the version, and it has patch notes
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          node scripts/patch-notes.mjs --check
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Build and sign the installer
+        run: npx tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - run: node scripts/latest.mjs
+      - name: Put it in a draft
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          folder=src-tauri/target/release/bundle/nsis
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Fettle $version" --notes-file - \
+            "$folder/Fettle_${version}_x64-setup.exe" "$folder/latest.json" <<END
+          Download **Fettle_${version}_x64-setup.exe** below and open it.
+
+          Windows may say "Windows protected your PC", because Fettle has no paid certificate. Click **More info**, then **Run anyway**.
+
+          Already have Fettle? It offers this version by itself.
+
+          $(node scripts/patch-notes.mjs --print)
+          END
+        env:
+          GH_TOKEN: ${{ github.token }}

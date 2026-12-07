@@ -29,6 +29,11 @@ The light messages of the 8BitDo Ultimate 2 are described in
 [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (MIT license). Fettle chooses one of its four
 effects, and doesn't write to the settings saved in it.
 
+## Going online
+
+Fettle only goes online to look for a new version in this repository's releases, and to download one when you click. It sends
+nothing about you or your controllers. It refuses a download that isn't signed with Fettle's key.
+
 ## Calibration
 
 The Calibrate page is the only part that changes a controller. A new center is first a trial, which is lost
@@ -102,7 +107,7 @@ cargo test real_dualsense_moves -- --ignored --nocapture
   `autostart.rs`: starting with Windows
 - `src-tauri/src/store.rs`, `log.rs`: settings, past checkups, calibrations, profiles and log
 - `src-tauri/src/backup.rs`: one file with all of that. Restoring never removes a calibration record.
-  `problem.rs`: what goes along with a problem report
+  `problem.rs`: what goes along with a problem report. `updates.rs`, `src/lib/useUpdates.ts`: new versions
 - `src/styles/tokens.css`: every color. `src/lib/strings.ts`: every phrase, in three languages
 
 The version number lives in `package.json`.
@@ -110,7 +115,7 @@ The version number lives in `package.json`.
 ## Patch notes
 
 `website/changelog.json` is for the app and the website, in three languages. Finished work waits in `next`, and `npm version`
-turns that into the release. Without patch notes it fails.
+turns that into the release. Without patch notes it fails. How to release is in [RELEASING.md](RELEASING.md).
 
 ## License
 

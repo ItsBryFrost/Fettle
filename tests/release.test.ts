@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { changesSince, isNewer } from "../src/lib/notes.ts";
 import { reportText, reportUrl } from "../src/lib/problem.ts";
+// @ts-expect-error: a plain script
+import { latest } from "../scripts/latest.mjs";
 // @ts-expect-error: a plain script
 import { check, problem, release } from "../scripts/patch-notes.mjs";
 
@@ -16,6 +19,17 @@ test("a release takes the waiting patch notes", () => {
   assert.throws(() => release(done, "1.0.1", "2026-12-08"), /no changes/);
   assert.throws(() => release({ ...done, next: [change] }, "1.0.0", "2026-12-08"), /already/);
   assert.match(problem([{ title: text, text: { ...text, es: " " } }]), /"es"/);
+});
+
+test("an update shows everything since the version you have", () => {
+  assert.ok(isNewer("1.10.0", "1.9.9") && isNewer("2.0.0", "1.9.9") && isNewer("1.0.1", "1.0.0"));
+  assert.ok(!isNewer("1.0.0", "1.0.0") && !isNewer("0.9.0", "1.0.0"));
+  const note = (en: string) => ({ title: { ...text, en }, text });
+  const releases = ["1.10.0", "1.9.0", "1.8.0"].map((version) => ({ version, date: "2026-12-07", changes: [note(version)] }));
+  const file = latest("1.10.0", "signed", "https://x", { releases });
+  assert.equal(file.platforms["windows-x86_64"].url, "https://x/Fettle_1.10.0_x64-setup.exe");
+  assert.deepEqual(changesSince(file.releases, "1.8.0").map((c) => c.title.en), ["1.10.0", "1.9.0"]);
+  assert.deepEqual(changesSince(undefined, "1.8.0"), []);
 });
 
 test("the real patch notes are complete", () => {

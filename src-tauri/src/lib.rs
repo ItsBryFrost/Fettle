@@ -16,6 +16,7 @@ mod store;
 mod switch;
 mod trial;
 mod ultimate;
+mod updates;
 mod warning;
 mod xinput;
 
@@ -33,12 +34,14 @@ struct Start {
     settings: Settings,
     /// The old settings couldn't be read, and a copy was kept.
     recovered: bool,
+    /// An update just finished.
+    updated: bool,
 }
 
 #[tauri::command]
-fn load_settings(store: State<Mutex<Store>>) -> Start {
+fn load_settings(store: State<Mutex<Store>>, updated: State<updates::Updated>) -> Start {
     let store = lock(&store);
-    Start { settings: store.settings.clone(), recovered: store.recovered }
+    Start { settings: store.settings.clone(), recovered: store.recovered, updated: updated.0 }
 }
 
 #[tauri::command]
@@ -140,6 +143,15 @@ fn open_bluetooth_settings(app: AppHandle) -> Result<(), String> {
     })
 }
 
+const WINDOW_STATE: StateFlags = StateFlags::SIZE.union(StateFlags::POSITION).union(StateFlags::MAXIMIZED);
+
+/// Fettle is about to close. Controllers get back what was only for now.
+fn let_go(app: &AppHandle) {
+    trial::closing(app);
+    lights::closing(app);
+    app.state::<Bench>().closing();
+}
+
 pub fn run() {
     tauri::Builder::default()
         // First, so a second start only brings the running copy to the front.
@@ -153,10 +165,12 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .with_state_flags(WINDOW_STATE)
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Bench::default())
+        .manage(updates::Found::default())
         .manage(backup::Opened::default())
         .manage(trial::Trial::default())
         .manage(lights::Rumbling::default())
@@ -174,12 +188,16 @@ pub fn run() {
         .setup(|app| {
             log::start(app.path().app_log_dir()?);
             log::write(&format!("Fettle {} started", env!("CARGO_PKG_VERSION")));
-            let store = Store::open(app.path().app_data_dir()?);
+            let dir = app.path().app_data_dir()?;
+            let updated = updates::finished(&dir, env!("CARGO_PKG_VERSION"));
+            app.manage(updates::Updated(updated));
+            let store = Store::open(dir);
             l10n::set(store.settings.language.as_deref());
             let needed = store.profiles.need_fettle() || store.settings.warn_battery;
             app.manage(Mutex::new(store));
             autostart::follow_move();
-            if std::env::args().any(|a| a == autostart::QUIET) {
+            // After an update it starts the way it did before, but then someone is waiting for the window.
+            if !updated && std::env::args().any(|a| a == autostart::QUIET) {
                 if !needed {
                     log::write("started by Windows with nothing to do, so it closed");
                     std::process::exit(0);
@@ -202,6 +220,8 @@ pub fn run() {
             backup::forget_backup,
             problem::problem_details,
             problem::open_report,
+            updates::check_update,
+            updates::install_update,
             trial::calibration_check,
             trial::calibration_original,
             trial::calibration_restore,
@@ -235,9 +255,7 @@ pub fn run() {
         .expect("error while starting Fettle")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
-                trial::closing(app);
-                lights::closing(app);
-                app.state::<Bench>().closing();
+                let_go(app);
             }
         });
 }

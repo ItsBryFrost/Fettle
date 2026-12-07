@@ -61,7 +61,7 @@ fn errors_in(log: &str) -> Vec<String> {
     for line in log.lines().rev() {
         // After the date and time.
         let Some(text) = line.get(20..) else { continue };
-        let normal = ["controller: ", "controller left: ", "Fettle ", "low battery warning ", "restored a backup", "started by Windows"];
+        let normal = ["controller: ", "controller left: ", "Fettle ", "low battery warning ", "restored a backup", "updating to ", "started by Windows"];
         if normal.iter().any(|n| text.starts_with(n)) || found.last().is_some_and(|l| l.get(20..) == Some(text)) {
             continue;
         }

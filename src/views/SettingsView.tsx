@@ -6,17 +6,20 @@ import { StartWithWindows } from "../components/StartWithWindows.tsx";
 import { openLogFolder, preview, tryWarning, type OnClose, type Settings, type Theme } from "../lib/api.ts";
 import { getLanguage, t } from "../lib/i18n.ts";
 import { useToast } from "../lib/toasts.tsx";
+import type { Updates } from "../lib/useUpdates.ts";
 import { PatchNotesView } from "./PatchNotesView.tsx";
 
 const THEMES: Theme[] = ["system", "light", "dark"];
 const ON_CLOSE: OnClose[] = ["ask", "stay", "quit"];
 
-export function SettingsView({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
+type Props = { settings: Settings; onChange: (s: Settings) => void; updates: Updates; notes: boolean; onNotes: (open: boolean) => void };
+
+export function SettingsView({ settings, onChange, updates, notes, onNotes }: Props) {
   const toast = useToast();
-  const [notes, setNotes] = useState(preview.get("view") === "notes");
+  const { answer } = updates;
   const [returned, setReturned] = useState(false);
   const [reporting, setReporting] = useState(preview.get("view") === "report");
-  if (notes) return <PatchNotesView onBack={() => { setNotes(false); setReturned(true); }} />;
+  if (notes) return <PatchNotesView onBack={() => { onNotes(false); setReturned(true); }} />;
   return (
     <div className="settings">
       <h1>{t("nav.settings")}</h1>
@@ -96,7 +99,13 @@ export function SettingsView({ settings, onChange }: { settings: Settings; onCha
         <h2>{t("set.about")}</h2>
         <div>
           <p>{t("set.version", { v: __APP_VERSION__ })}</p>
-          <button className="btn" autoFocus={returned} onClick={() => setNotes(true)}>{t("notes.title")}</button>
+          <div className="buttons">
+            <button className="btn" disabled={answer === "looking"} onClick={updates.check}>{t("update.check")}</button>
+            <button className="btn" autoFocus={returned} onClick={() => onNotes(true)}>{t("notes.title")}</button>
+          </div>
+          <p role="status" className="answer">
+            {answer === "looking" ? t("update.looking") : answer === "newest" ? t("update.newest") : updates.offer ? t("update.ready", { v: updates.offer.version }) : answer?.error}
+          </p>
           <p className="apart">{t("set.privacy")}</p>
           <p>{t("set.credits")}</p>
         </div>

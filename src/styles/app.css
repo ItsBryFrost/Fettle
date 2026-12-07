@@ -15,7 +15,7 @@ button { font: inherit; font-stretch: inherit; color: inherit; background: none;
 main:focus-visible { outline-offset: -2px; }
 
 /* ---------- Window ---------- */
-.app { height: 100%; display: grid; grid-template-rows: var(--top-h) minmax(0, 1fr); }
+.app { height: 100%; display: grid; grid-template: var(--top-h) auto minmax(0, 1fr) / minmax(0, 1fr); }
 .top { display: flex; align-items: stretch; padding-left: 14px; }
 .mark { width: 22px; align-self: center; pointer-events: none; }
 .mark-ring { fill: none; stroke: var(--on-chrome); stroke-width: 1.6; }
@@ -31,7 +31,14 @@ main:focus-visible { outline-offset: -2px; }
 .wincontrols button:hover { background: var(--chrome-hover); }
 .wincontrols button.close:hover { background: var(--danger); color: var(--on-danger); }
 .wincontrols svg { width: 10px; fill: none; stroke: currentColor; }
-main { min-height: 0; overflow: auto; }
+main { grid-row: 3; min-height: 0; overflow: auto; }
+.update { grid-row: 2; display: flex; gap: 10px; align-items: center; padding: 10px 20px; background: var(--paper); color: var(--on-paper); border-block: 1.5px solid var(--ink); }
+.update > div { flex: 1; min-width: 0; }
+.update > div h2 { font-size: 20px; }
+.update > div p { font-size: 15px; color: var(--on-paper-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.update .btn { flex: none; }
+/* A test that counts its steps is running. */
+.app:has(main .count) .update { display: none; }
 
 /* ---------- Bench ---------- */
 main:has(.bench), main:has(.result), main:has(.connect), main:has(.looking), .connect[role="alert"] {
@@ -228,9 +235,10 @@ dialog.tag::backdrop { background: var(--behind); }
 .settings .apart { margin-top: 22px; }
 .notes > .btn { margin-bottom: 20px; }
 .settings .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.notes h3 { font-size: 18px; margin: 0 0 4px; }
-.notes article p { margin: 0; }
-.notes article + article { margin-top: 18px; }
+.changes h3 { font-size: 18px; margin: 0 0 4px; }
+.changes article p { margin: 0; }
+.settings .answer { min-height: 1.4em; margin-top: 10px; }
+.changes article + article { margin-top: 18px; }
 .field { display: grid; gap: 6px; }
 .field textarea { width: 100%; resize: vertical; padding: 8px 10px; font: inherit; color: inherit; background: none; border: 1.5px solid var(--on-paper); border-radius: 2px; }
 .field .details { font-size: 14px; }

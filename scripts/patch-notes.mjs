@@ -1,6 +1,7 @@
 // The patch notes in website/changelog.json, used by the app and the website. Finished work waits in `next`.
 // `npm version` runs this, which turns `next` into the release. No release without patch notes: it fails if there are none.
-// `node scripts/patch-notes.mjs --check` only checks that the version in package.json has its notes.
+// `node scripts/patch-notes.mjs --check` only checks that the version in package.json has its notes, and `--print` writes
+// them out in English.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -32,6 +33,10 @@ export function check({ releases }, version) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { version } = JSON.parse(readFileSync("package.json", "utf8"));
   const changelog = JSON.parse(readFileSync(FILE, "utf8"));
+  if (process.argv.includes("--print")) {
+    for (const c of changelog.releases[0].changes) console.log(`- **${c.title.en}.** ${c.text.en}`);
+    process.exit();
+  }
   try {
     if (process.argv.includes("--check")) check(changelog, version);
     else writeFileSync(FILE, JSON.stringify(release(changelog, version, new Date().toISOString().slice(0, 10)), null, 2) + "\n");
