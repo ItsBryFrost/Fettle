@@ -52,5 +52,17 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: website/dist
+      # GitHub takes a few seconds to list what was just uploaded, and the next step gives up at once when it isn't there.
+      - name: Wait for the upload
+        run: |
+          for try in $(seq 30); do
+            found="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq .total_count || echo 0)"
+            echo "Try $try: $found"
+            if [ "$found" -gt 0 ]; then sleep 5; exit 0; fi
+            sleep 2
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: deploy
         uses: actions/deploy-pages@v4
