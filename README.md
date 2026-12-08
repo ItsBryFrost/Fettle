@@ -96,7 +96,7 @@ added. The normal Fettle is built without the recorder.
 
 - On the first start it asks to agree to [its terms](src/lib/terms.ts). Before that it records nothing and doesn't look for controllers.
 - It writes only to `FettlePulse Data`, next to the program, or in `%LOCALAPPDATA%` when it runs from a temporary folder or can't write there. It never goes online.
-- In the Lab, testers see what's being recorded, mark issues, look through a recording, and save it as a `.fettletrace` file that they send themselves, with `/pulse report` on Discord.
+- In the Lab, testers see what's being recorded. Reports lists every recording with its date, its controllers and its `.fettletrace` file, which is always in `FettlePulse Data\reports`. Testers send that file themselves, with `/pulse report` on Discord.
 - "Teach a controller" is for one Fettle doesn't support. It writes down what Windows knows about it, asks what it is, and then which message each
   button sends. It only listens, never to keyboards or mice. Teaching hasn't been tried on a real controller yet.
 

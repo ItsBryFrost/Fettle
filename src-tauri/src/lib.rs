@@ -307,7 +307,7 @@ pub fn run() {
             #[cfg(feature = "pulse")]
             pulse::pulse_open,
             #[cfg(feature = "pulse")]
-            pulse::pulse_export,
+            pulse::pulse_show,
             #[cfg(feature = "pulse")]
             pulse::pulse_delete,
             #[cfg(feature = "pulse")]

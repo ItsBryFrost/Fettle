@@ -69,7 +69,7 @@ textarea, input { user-select: text; }
 .top nav button { padding-inline: 11px; white-space: nowrap; }
 @media (max-width: 1000px) {
   .top nav { gap: 0; }
-  .top nav button { padding-inline: 8px; }
+  .top nav button { padding-inline: 5px; }
   .wordmark { margin-right: 8px; }
 }
 time, .data, .totals dd, .signal-foot b { font-family: var(--mono); font-stretch: normal; font-variant-numeric: tabular-nums; }
@@ -158,6 +158,12 @@ polyline.signal-right { stroke: var(--trace-2); stroke-width: 2; }
 .events .error em { color: var(--error); }
 .events span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-paper-2); }
 .events pre { margin: 0; padding: 8px 12px 12px 100px; max-height: 300px; overflow: auto; font: 13px/1.45 var(--mono); user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.reports { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.reports li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.reports li > div { display: grid; gap: 4px; }
+.reports time { margin-left: 10px; font-size: 14px; font-weight: 400; color: var(--on-paper-2); }
+.path { user-select: text; overflow-wrap: anywhere; }
 
 .past { list-style: none; margin: 0; padding: 0; display: grid; }
 .past li, div.past button + button { border-top: 1px solid var(--paper-line); }

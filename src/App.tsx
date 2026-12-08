@@ -21,11 +21,12 @@ import { CheckupView } from "./views/CheckupView.tsx";
 import { LabView } from "./views/LabView.tsx";
 import { LightsView } from "./views/LightsView.tsx";
 import { ProfilesView } from "./views/ProfilesView.tsx";
+import { ReportsView } from "./views/ReportsView.tsx";
 import { SettingsView } from "./views/SettingsView.tsx";
 import { TeachView } from "./views/TeachView.tsx";
 
-const ALL_PAGES = ["lab", "bench", "checkup", "calibrate", "lights", "profiles", "settings"] as const;
-const PAGES = ALL_PAGES.filter((p) => PULSE || p !== "lab");
+const ALL_PAGES = ["lab", "bench", "reports", "checkup", "calibrate", "lights", "profiles", "settings"] as const;
+const PAGES = ALL_PAGES.filter((p) => PULSE || (p !== "lab" && p !== "reports"));
 /** "teach" is opened from the Lab. */
 type Page = (typeof PAGES)[number] | "teach";
 
@@ -131,7 +132,7 @@ export default function App() {
   }, [page, agreed]);
   const showRecording = (name: string | null) => {
     setReview(name);
-    setPage("lab");
+    setPage("reports");
   };
 
   // Coming back to Settings later shows Settings.
@@ -202,7 +203,8 @@ export default function App() {
         {page === "lights" && <LightsView {...choice} warns={settings.warnBattery} />}
         {page === "profiles" && <ProfilesView {...choice} />}
         {page === "settings" && <SettingsView settings={settings} onChange={change} updates={updates} notes={notes} onNotes={setNotes} />}
-        {PULSE && pulse && page === "lab" && <LabView {...choice} pulse={pulse} review={review} onReview={setReview} onTeach={() => setPage("teach")} />}
+        {PULSE && pulse && page === "lab" && <LabView {...choice} pulse={pulse} onTeach={() => setPage("teach")} />}
+        {PULSE && pulse && page === "reports" && <ReportsView running={pulse.state?.recording?.name} review={review} onReview={setReview} />}
         {PULSE && pulse && page === "teach" && (
           <TeachView
             controllers={controllers}

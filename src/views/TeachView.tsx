@@ -183,7 +183,7 @@ export function TeachView({ controllers, pulse, onBack, onEnd }: Props) {
               {t("teach.disconnected")}
             </button>
           </section>
-          <button className="btn btn-quiet" onClick={onBack}>{t("review.back")}</button>
+          <button className="btn btn-quiet" onClick={onBack}>{t("teach.back")}</button>
         </>
       );
       break;

@@ -51,3 +51,5 @@ export function buttonNames(bits: number, family: Family): string[] {
   ];
   return names.filter(([bit]) => bits & bit).map(([, name]) => name);
 }
+
+export const number = (n: number) => new Intl.NumberFormat(locale()).format(n);

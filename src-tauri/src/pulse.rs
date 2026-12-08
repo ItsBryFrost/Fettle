@@ -30,7 +30,6 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Manager};
-use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use windows::Win32::{
     Foundation::FILETIME,
@@ -439,7 +438,7 @@ pub fn pulse_agree(version: u32, language: String, app: AppHandle) -> Result<(),
 pub fn pulse_leave(app: AppHandle) -> Result<(), String> {
     finish("left");
     let data = place::data(&app).map_err(disk)?;
-    let gone = [fs::remove_dir_all(data.join("sessions")), fs::remove_file(data.join("agreement.json"))];
+    let gone = [fs::remove_dir_all(data.join("sessions")), fs::remove_dir_all(data.join("reports")), fs::remove_file(data.join("agreement.json"))];
     for result in gone {
         match result {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(disk(e)),
@@ -477,12 +476,16 @@ pub struct Session {
     /// It has no end: Pulse or the PC stopped in the middle.
     cut: bool,
     bytes: u64,
+    /// What's known about each that was connected, without its state.
+    controllers: Vec<Value>,
+    /// The file to send. `None`: it couldn't be written.
+    report: Option<PathBuf>,
 }
 
 /// `each` gets every line that isn't a movement.
 fn read(path: &Path, mut each: impl FnMut(Value)) -> io::Result<Session> {
     let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    let mut s = Session { name, ms: 0, counts: Counts::default(), cut: true, bytes: fs::metadata(path)?.len() };
+    let mut s = Session { name, ms: 0, counts: Counts::default(), cut: true, bytes: fs::metadata(path)?.len(), controllers: Vec::new(), report: None };
     for line in BufReader::new(File::open(path)?).split(b'\n') {
         // The last one may be half written.
         let Ok(line) = serde_json::from_slice::<Value>(&line?) else { continue };
@@ -496,6 +499,15 @@ fn read(path: &Path, mut each: impl FnMut(Value)) -> io::Result<Session> {
         s.counts.errors += u64::from(line["l"] == "error");
         s.counts.marks += u64::from(line["k"] == "mark");
         s.cut &= line["k"] != "end";
+        let who = match line["k"].as_str() {
+            Some("controller") => json!({ "name": line["d"]["controller"]["name"], "family": line["d"]["controller"]["family"] }),
+            // One that Fettle doesn't know, as Windows calls it.
+            Some("study") if line["d"]["name"].is_string() => json!({ "name": line["d"]["name"], "family": null }),
+            _ => Value::Null,
+        };
+        if !who.is_null() && !s.controllers.contains(&who) {
+            s.controllers.push(who);
+        }
         each(line);
     }
     Ok(s)
@@ -519,7 +531,7 @@ fn find(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
 
 #[tauri::command(async)]
 pub fn pulse_sessions(app: AppHandle) -> Result<Vec<Session>, String> {
-    Ok(ended(&app)?.iter().filter_map(|p| read(p, |_| ()).ok()).collect())
+    Ok(ended(&app)?.iter().filter_map(|p| read(p, |_| ()).ok().map(|s| Session { report: report(p), ..s })).collect())
 }
 
 #[derive(Serialize)]
@@ -532,8 +544,9 @@ pub struct Opened {
 #[tauri::command(async)]
 pub fn pulse_open(name: String, app: AppHandle) -> Result<Opened, String> {
     let mut events = Vec::new();
-    let session = read(&find(&app, &name)?, |line| events.push(line)).map_err(disk)?;
-    Ok(Opened { session, events })
+    let from = find(&app, &name)?;
+    let session = read(&from, |line| events.push(line)).map_err(disk)?;
+    Ok(Opened { session: Session { report: report(&from), ..session }, events })
 }
 
 fn pack(from: &Path, to: &Path) -> io::Result<()> {
@@ -542,25 +555,38 @@ fn pack(from: &Path, to: &Path) -> io::Result<()> {
     out.finish()?.sync_all()
 }
 
-/// Ask where to put it, write it there and show it in its folder. `false`: the user changed their mind.
-#[tauri::command]
-pub async fn pulse_export(name: String, window: tauri::WebviewWindow) -> Result<bool, String> {
-    let app = window.app_handle();
-    let from = find(app, &name)?;
-    let suggested = format!("FettlePulse {name}.fettletrace");
-    let dialog = window.dialog().file().set_parent(&window).set_file_name(suggested).add_filter("Fettle Pulse", &["fettletrace"]);
-    let Some(to) = dialog.blocking_save_file() else { return Ok(false) };
-    let to = to.into_path().map_err(disk)?;
-    pack(&from, &to).map_err(|e| {
-        log::write(&format!("pulse: couldn't export: {e}"));
-        t!(
-            "The report couldn't be saved there. Try another folder.",
-            "Não foi possível salvar o relatório ali. Tente outra pasta.",
-            "No se pudo guardar el informe ahí. Prueba otra carpeta."
-        )
-    })?;
-    let _ = app.opener().reveal_item_in_dir(to);
-    Ok(true)
+/// Always in the same folder, so nobody has to remember where they put it: "reports", beside "sessions".
+fn report_path(from: &Path) -> Option<PathBuf> {
+    let name = from.file_stem()?.to_string_lossy();
+    Some(from.parent()?.parent()?.join("reports").join(format!("FettlePulse {name}.fettletrace")))
+}
+
+/// The file to send. Written the first time it's asked for: a recording that ended doesn't change anymore.
+fn report(from: &Path) -> Option<PathBuf> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = lock(&ONE);
+    let to = report_path(from)?;
+    if to.is_file() {
+        return Some(to);
+    }
+    let half = to.with_extension("tmp");
+    let written = fs::create_dir_all(to.parent()?).and_then(|()| pack(from, &half)).and_then(|()| fs::rename(&half, &to));
+    if let Err(e) = written {
+        log::write(&format!("pulse: couldn't write a report: {e}"));
+        let _ = fs::remove_file(half);
+        return None;
+    }
+    Some(to)
+}
+
+/// Opens the folder with the report selected.
+#[tauri::command(async)]
+pub fn pulse_show(name: String, app: AppHandle) -> Result<(), String> {
+    let to = report(&find(&app, &name)?).ok_or_else(|| disk("no report"))?;
+    app.opener().reveal_item_in_dir(to).map_err(|e| {
+        log::write(&format!("pulse: couldn't open the folder: {e}"));
+        t!("Windows couldn't open the folder.", "O Windows não conseguiu abrir a pasta.", "Windows no pudo abrir la carpeta.")
+    })
 }
 
 /// Where testers send their reports, in their browser.
@@ -574,7 +600,13 @@ pub fn pulse_discord(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 pub fn pulse_delete(name: String, app: AppHandle) -> Result<(), String> {
-    fs::remove_file(find(&app, &name)?).map_err(disk)
+    let from = find(&app, &name)?;
+    if let Some(Err(e)) = report_path(&from).map(fs::remove_file)
+        && e.kind() != io::ErrorKind::NotFound
+    {
+        return Err(disk(e));
+    }
+    fs::remove_file(from).map_err(disk)
 }
 
 #[cfg(test)]
@@ -608,6 +640,30 @@ mod tests {
         assert!(text.contains("[0.1,0.0,0.0,0.0,0.0,1.0,1]"), "{text}");
         assert!(!text.contains("0123456789abcdef"));
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_report_is_always_in_the_same_place_and_names_the_controllers() {
+        let data = folder("report");
+        let dir = data.join("sessions");
+        let mut r = Recording::create(&dir, "e".into()).unwrap();
+        for battery in [90, 80] {
+            r.note("controller", Level::Info, json!({ "controller": { "name": "Acme X1", "family": "xbox", "battery": battery } }));
+        }
+        r.note("study", Level::Info, json!({ "name": "Wireless Gamepad" }));
+        r.end("ended");
+        let from = file(&dir, "e");
+        let names: Vec<Value> = read(&from, |_| ()).unwrap().controllers.iter().map(|c| c["name"].clone()).collect();
+        assert_eq!(names, ["Acme X1", "Wireless Gamepad"]);
+
+        let to = data.join("reports").join("FettlePulse e.fettletrace");
+        assert_eq!(report(&from), Some(to.clone()));
+        fs::remove_file(&to).unwrap();
+        assert_eq!(report(&from), Some(to.clone()), "deleted by hand, so it's made again");
+        let text = io::read_to_string(flate2::read::GzDecoder::new(File::open(to).unwrap())).unwrap();
+        assert_eq!(text, fs::read_to_string(from).unwrap());
+        assert_eq!(fs::read_dir(data.join("reports")).unwrap().count(), 1);
+        fs::remove_dir_all(data).unwrap();
     }
 
     #[test]

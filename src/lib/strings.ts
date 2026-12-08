@@ -1012,6 +1012,7 @@ export const STRINGS = {
 
   // ---------- Fettle Pulse, the edition for testers ----------
   "nav.lab": ["Lab", "Laboratório", "Laboratorio"],
+  "nav.reports": ["Reports", "Relatórios", "Informes"],
   "terms.title": ["Before you start", "Antes de começar", "Antes de empezar"],
   "terms.lead": [
     "Fettle Pulse records what you do in it, so we can fix Fettle. Nothing leaves this PC unless you send it. Please read the terms.",
@@ -1064,7 +1065,6 @@ export const STRINGS = {
   "lab.marks": ["Marked issues", "Problemas marcados", "Problemas marcados"],
   "lab.timeline": ["What's being recorded", "O que está sendo gravado", "Qué se está grabando"],
   "lab.quiet": ["Nothing is being recorded.", "Nada está sendo gravado.", "No se está grabando nada."],
-  "lab.past": ["Recordings on this PC", "Gravações neste PC", "Grabaciones en este PC"],
   "lab.noPast": ["When a recording ends, it's listed here.", "Quando uma gravação termina, ela aparece aqui.", "Cuando una grabación termina, aparece aquí."],
   "lab.cut": ["Stopped without ending", "Parou sem encerrar", "Se detuvo sin terminar"],
   "lab.test": ["Your part in the test", "Sua participação no teste", "Tu participación en la prueba"],
@@ -1078,16 +1078,24 @@ export const STRINGS = {
   ],
   "lab.leaveYes": ["Delete and leave", "Apagar e sair", "Borrar y salir"],
 
-  "review.back": ["Back to the Lab", "Voltar ao Laboratório", "Volver al Laboratorio"],
+  "reports.send": [
+    "Press Show file to open its folder. Then type /pulse report in the pulse-commands channel on our Discord and drag the file in. Pulse doesn't send it.",
+    "Aperte Mostrar arquivo para abrir a pasta dele. Depois digite /pulse report no canal pulse-commands do nosso Discord e arraste o arquivo para lá. O Pulse não envia nada.",
+    "Pulsa Mostrar archivo para abrir su carpeta. Luego escribe /pulse report en el canal pulse-commands de nuestro Discord y arrastra el archivo. Pulse no lo envía.",
+  ],
+  "reports.running": [
+    "The recording that's running now shows up here when you end it.",
+    "A gravação em andamento aparece aqui quando você a encerrar.",
+    "La grabación en curso aparece aquí cuando la termines.",
+  ],
+  "reports.show": ["Show file", "Mostrar arquivo", "Mostrar archivo"],
+  "reports.shown": ["The file is selected in its folder. Send it with /pulse report on Discord.", "O arquivo está selecionado na pasta dele. Envie com /pulse report no Discord.", "El archivo está seleccionado en su carpeta. Envíalo con /pulse report en Discord."],
+  "reports.look": ["Look through it", "Ver o que tem", "Ver qué contiene"],
+  "reports.noController": ["No controller was connected", "Nenhum controle foi conectado", "No se conectó ningún mando"],
+
+  "review.back": ["Back to Reports", "Voltar aos Relatórios", "Volver a Informes"],
   "review.title": ["Recording of {when}", "Gravação de {when}", "Grabación del {when}"],
   "review.length": ["Length", "Duração", "Duración"],
-  "review.export": ["Save report", "Salvar relatório", "Guardar informe"],
-  "review.saved": ["Report saved. Now send it with /pulse report on Discord.", "Relatório salvo. Agora envie com /pulse report no Discord.", "Informe guardado. Ahora envíalo con /pulse report en Discord."],
-  "review.send": [
-    "Look through it, save the report, then type /pulse report in the pulse-commands channel on our Discord and add the file. Pulse doesn't send it.",
-    "Dê uma olhada, salve o relatório, digite /pulse report no canal pulse-commands do nosso Discord e adicione o arquivo. O Pulse não envia nada.",
-    "Échale un vistazo, guarda el informe, escribe /pulse report en el canal pulse-commands de nuestro Discord y añade el archivo. Pulse no lo envía.",
-  ],
   "review.discord": ["Open Discord", "Abrir o Discord", "Abrir Discord"],
   "review.delete": ["Delete", "Apagar", "Borrar"],
   "review.deleteTitle": ["Delete this recording?", "Apagar esta gravação?", "¿Borrar esta grabación?"],
@@ -1124,6 +1132,7 @@ export const STRINGS = {
   "event.isWarning": ["warning", "aviso", "aviso"],
   "event.full": ["Too long for more movements", "Longa demais para mais movimentos", "Demasiado larga para más movimientos"],
 
+  "teach.back": ["Back to the Lab", "Voltar ao Laboratório", "Volver al Laboratorio"],
   "teach.title": ["Teach a controller", "Ensinar um controle", "Enseñar un mando"],
   "teach.new": ["Help us support this one", "Ajude a dar suporte a este", "Ayúdanos a admitir este"],
   "teach.newText": [

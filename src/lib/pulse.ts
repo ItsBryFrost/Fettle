@@ -11,7 +11,7 @@ export type PulseEvent = { t: number; k: string; l?: Exclude<Level, "info">; d: 
 export type Counts = { events: number; inputs: number; warnings: number; errors: number; marks: number };
 export type Recording = { name: string; ms: number; counts: Counts; recent: PulseEvent[] };
 export type PulseState = { agreed: boolean; recording: Recording | null };
-export type Session = { name: string; ms: number; counts: Counts; cut: boolean; bytes: number };
+export type Session = { name: string; ms: number; counts: Counts; cut: boolean; bytes: number; controllers: Pick<Controller, "name" | "family">[]; report: string | null };
 
 /** `00:04:32` */
 export const clock = (ms: number) => [3600, 60, 1].map((s, i) => String(Math.floor(ms / 1000 / s) % (i ? 60 : 1000)).padStart(2, "0")).join(":");
@@ -47,8 +47,8 @@ const ask = <T>(command: string, args: Record<string, unknown>, demo: () => T): 
 export const sessions = () => ask<Session[]>("pulse_sessions", {}, () => demoSessions);
 export const openSession = (name: string) =>
   ask<{ session: Session; events: PulseEvent[] }>("pulse_open", { name }, () => ({ session: demoSessions.find((s) => s.name === name) ?? demoSessions[0], events: demoEvents }));
-/** `false`: the window that asks where was closed. */
-export const exportSession = (name: string) => ask("pulse_export", { name }, () => true);
+/** Opens the folder with its report selected. */
+export const showReport = (name: string) => ask<void>("pulse_show", { name }, () => {});
 export const deleteSession = (name: string) => ask<void>("pulse_delete", { name }, () => void (demoSessions = demoSessions.filter((s) => s.name !== name)));
 export const openDiscord = () => ask<void>("pulse_discord", {}, () => {});
 export const leave = () => ask<void>("pulse_leave", {}, () => {});
@@ -132,9 +132,10 @@ const demoEvents: PulseEvent[] = [
   { t: 231_000, k: "mark", d: { text: "The right trigger stops at 82%", page: "calibrate" } },
   { t: 268_000, k: "log", l: "warning", d: { text: "light or rumble: The device is not connected." } },
 ];
-let demoSessions: Session[] = [
-  { name: "2026-12-08 15-04-05", ms: 272_000, counts: demoCounts, cut: false, bytes: 1_310_000 },
-  { name: "2026-12-07 21-40-12", ms: 1_931_000, counts: { ...demoCounts, events: 902, errors: 0, marks: 0 }, cut: true, bytes: 5_200_000 },
+const demoReport = (name: string) => `D:\\Tests\\FettlePulse\\FettlePulse Data\\reports\\FettlePulse ${name}.fettletrace`;
+let demoSessions: Session[] = preview.has("nothing") ? [] : [
+  { name: "2026-12-08 15-04-05", ms: 272_000, counts: demoCounts, cut: false, bytes: 1_310_000, controllers: [{ name: "8BitDo Ultimate C for Xbox", family: "eightbitdo" }, { name: "DualSense", family: "dualsense" }], report: demoReport("2026-12-08 15-04-05") },
+  { name: "2026-12-07 21-40-12", ms: 1_931_000, counts: { ...demoCounts, events: 902, errors: 0, marks: 0 }, cut: true, bytes: 5_200_000, controllers: [], report: demoReport("2026-12-07 21-40-12") },
 ];
 const demoState = (): PulseState => ({
   agreed: demo.agreed,
