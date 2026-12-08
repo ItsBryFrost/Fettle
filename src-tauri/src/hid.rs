@@ -3,6 +3,7 @@
 //! Listening opens a controller with read access only, so it can't send one anything. Only
 //! `calibrate.rs`, `lights.rs` and, for Nintendo controllers, `bench.rs` use the functions here that do.
 
+use crate::identify;
 use windows::{
     Win32::{
         Devices::{DeviceAndDriverInstallation::*, HumanInterfaceDevice::*, Properties::*},
@@ -27,6 +28,8 @@ pub struct HidInfo {
     pub xinput: bool,
     /// It calls itself a receiver, so the controller itself has no cable.
     pub receiver: bool,
+    /// The product number of an Xbox controller that Windows only calls `ANY_XBOX`.
+    pub real_pid: Option<u16>,
 }
 
 pub struct Handle(HANDLE);
@@ -122,6 +125,9 @@ pub fn describe(path: &str) -> Option<HidInfo> {
             bluetooth: is_bluetooth(path),
             xinput: path.contains("&ig_"),
             receiver: named && String::from_utf16_lossy(&name).to_lowercase().contains("receiver"),
+            real_pid: ((attributes.VendorID, attributes.ProductID) == (identify::MICROSOFT, identify::ANY_XBOX))
+                .then(|| real_pid(&parents(path)))
+                .flatten(),
         })
     }
 }
@@ -155,7 +161,17 @@ pub fn sony_address(info: &HidInfo, report: u8) -> Option<u64> {
 /// Windows gives everything that's one thing on the desk the same number, such as a controller's buttons
 /// and its sound device.
 pub fn container(info: &HidInfo) -> Option<GUID> {
-    let wide: Vec<u16> = info.path.encode_utf16().chain([0]).collect();
+    let node = node(&info.path)?;
+    let mut kind = DEVPROPTYPE::default();
+    let mut id = GUID::zeroed();
+    let mut size = size_of::<GUID>() as u32;
+    let key = &DEVPKEY_Device_ContainerId;
+    (unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, Some((&raw mut id).cast()), &mut size, 0) } == CR_SUCCESS).then_some(id)
+}
+
+/// Its place in Windows' tree of devices.
+fn node(path: &str) -> Option<u32> {
+    let wide: Vec<u16> = path.encode_utf16().chain([0]).collect();
     let mut kind = DEVPROPTYPE::default();
     unsafe {
         let mut name = [0u16; 512];
@@ -166,14 +182,36 @@ pub fn container(info: &HidInfo) -> Option<GUID> {
             return None;
         }
         let mut node = 0;
-        if CM_Locate_DevNodeW(&mut node, PCWSTR(name.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) != CR_SUCCESS {
-            return None;
-        }
-        let mut id = GUID::zeroed();
-        let mut size = size_of::<GUID>() as u32;
-        let key = &DEVPKEY_Device_ContainerId;
-        (CM_Get_DevNode_PropertyW(node, key, &mut kind, Some((&raw mut id).cast()), &mut size, 0) == CR_SUCCESS).then_some(id)
+        (CM_Locate_DevNodeW(&mut node, PCWSTR(name.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) == CR_SUCCESS).then_some(node)
     }
+}
+
+/// What it's connected through, the nearest first.
+fn parents(path: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let Some(mut node) = node(path) else { return out };
+    for _ in 0..4 {
+        let (mut parent, mut name) = (0, [0u16; 512]);
+        unsafe {
+            if CM_Get_Parent(&mut parent, node, 0) != CR_SUCCESS || CM_Get_Device_IDW(parent, &mut name, 0) != CR_SUCCESS {
+                break;
+            }
+        }
+        let len = name.iter().position(|c| *c == 0).unwrap_or(name.len());
+        out.push(String::from_utf16_lossy(&name[..len]).to_lowercase());
+        node = parent;
+    }
+    out
+}
+
+/// The nearest Microsoft device with a number of its own. A wireless adapter isn't a controller, so it doesn't count.
+fn real_pid(parents: &[String]) -> Option<u16> {
+    let start = format!("usb\\vid_{:04x}&pid_", identify::MICROSOFT);
+    parents
+        .iter()
+        .filter_map(|p| u16::from_str_radix(p.strip_prefix(&start)?.get(..4)?, 16).ok())
+        .find(|pid| *pid != identify::ANY_XBOX)
+        .filter(|pid| identify::identify(identify::MICROSOFT, *pid).name.is_some())
 }
 
 /// A way in for questions and commands, which `calibrate.rs` sends.
@@ -293,6 +331,16 @@ impl Drop for Listener {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn finds_the_real_number_of_an_xbox_controller() {
+        let real = |parents: &[&str]| super::real_pid(&parents.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        let any = r"usb\vid_045e&pid_02ff&ig_00\00&00&0000";
+        // As a real Elite Series 2 is on a cable.
+        assert_eq!(real(&[any, r"usb\vid_045e&pid_0b00\3032", r"usb\root_hub30\9&3"]), Some(0x0b00));
+        assert_eq!(real(&[any, r"usb\vid_045e&pid_02fe\1", r"usb\root_hub30\9&3"]), None, "a wireless adapter");
+        assert_eq!(real(&[any]), None);
+    }
+
     #[test]
     fn reads_the_same_address_both_ways() {
         assert_eq!(super::address_from_text("0011223344ff\0\0"), Some(0x0011_2233_44ff));

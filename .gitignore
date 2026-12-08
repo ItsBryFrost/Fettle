@@ -25,4 +25,5 @@ dist-ssr
 
 # The studio's own plan and brand files
 /APP-FOUNDATION.md
+/HANDOFF.md
 /studio/

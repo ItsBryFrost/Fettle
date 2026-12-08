@@ -1,20 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { grade, type PastCheckup, type Result } from "./checkup.ts";
-import type { EFFECTS, Light, Profile, RingEffect, Triggers } from "./light.ts";
+import { USUAL, type EliteProfiles } from "./elite.ts";
+import { COLORS, RING_EFFECTS, withColors, type EFFECTS, type Light, type Profile, type Ring, type RingColors, type RingEffect, type Triggers } from "./light.ts";
+import { FOREVER, finished, noMacros, nothing, type Macros } from "./macros.ts";
 import type { Release } from "./notes.ts";
+import { asNew, pretendProfiles, type Details, type PadProfiles, type PastCopy, type Place } from "./padProfiles.ts";
 import { B, SLICES, type Controller, type Family, type Frame, type Point } from "./pad.ts";
 
 /**
  * The screen also opens in a plain browser, with a pretend controller, to check its looks:
  * http://localhost:1430/?demo=ds4&theme=light&lang=pt&page=settings
- * `demo` is a family, `none`, `blocked`, `recognized` or `two`, and `bluetooth` changes a DualSense. On `page=checkup`, `view=run&step=roll`
+ * `demo` is a family, `elite`, `none`, `blocked`, `recognized` or `two`, and `bluetooth` changes a DualSense. On `page=checkup`, `view=run&step=roll`
  * opens a test, and `view=result&past=2` a result with that many checkups. On `page=calibrate`, the
  * pretend controller drifts and pushes its own sticks. `found` is the answer to the first check,
  * `original` offers to put the original back, `fail` a
  * command that goes wrong, and `view` a moment (see `demoPhase`). `low` is an empty battery. On `page=lights`, `kept` is a saved color
  * and `fail` is `light`, `triggers`, `keep`,
- * `rumble`, `effect`, `sound` or `ring`, and `noring` is an 8BitDo without light control. `closing` asks the question about closing the window. On `page=settings`, `view` is `notes`, `report` or `restore`, and `fail`
+ * `rumble`, `effect`, `sound` or `ring`, and `noring` is an 8BitDo without light control. On
+ * `page=profiles`, `noring` shows no profiles, `noelite` is an Elite that can't be read and `off` one with its profiles turned off, `locked` has profiles Fettle leaves alone, `kept` has some on this PC, `nocopies` has no safety copies, and `fail` is `profiles` or `macros`. `closing` asks the question about closing the window. On `page=settings`, `view` is `notes`, `report` or `restore`, and `fail`
  * is `backup`, `restore` or `check`. `update` offers a new version (`update=new` and `update=installing` open its windows), `fail=install` fails to install it, and `updated` is the first start after one.
  */
 export const inApp = "__TAURI_INTERNALS__" in window;
@@ -83,11 +87,62 @@ export async function keptProfile(unit: string): Promise<Profile | null> {
 /** Every brand, for a second, 0 to 255. The heavy motor is on the left, except in Nintendo's, which has two equal ones. */
 export const rumble = (id: string, left: number, right: number) => pretend("rumble", () => call("rumble", { id, left, right }));
 
-/** The light of an 8BitDo Ultimate 2 Bluetooth. `null`: this controller doesn't let Fettle set it. */
-export const ringEffect = async (id: string): Promise<RingEffect | null> =>
-  inApp ? invoke("ring_effect", { id }) : id === "eightbitdo" && !preview.has("noring") ? demoRing : null;
+/** The lights of an 8BitDo Ultimate 2 Bluetooth. `null`: this controller doesn't let Fettle set them. */
+export const getRing = async (id: string): Promise<Ring | null> =>
+  inApp ? invoke("ring", { id }) : id === "eightbitdo" && !preview.has("noring") ? demoRing : null;
 export const setRingEffect = (id: string, effect: RingEffect) =>
-  pretend("ring", () => call("set_ring_effect", { id, effect }).then(() => void (demoRing = effect)));
+  pretend("ring", () => call("set_ring_effect", { id, effect }).then(() => void (demoRing = { ...demoRing, effect })));
+/** Saved in that profile, inside the controller. */
+export const setRingColors = (id: string, profile: number, colors: RingColors) =>
+  pretend("ring", () => call("set_ring_colors", { id, profile, colors }).then(() => void (demoRing = withColors(demoRing, colors))));
+
+/** The profiles of an 8BitDo Ultimate 2 Bluetooth, and the ones kept on this PC. */
+export const padProfiles = async (id: string): Promise<PadProfiles> =>
+  inApp ? invoke("pad_profiles", { id }) : id === "eightbitdo" && !preview.has("noring") ? demoProfiles.all() : { ...demoProfiles.all(), controller: null };
+export const padProfileInUse = async (id: string): Promise<number | null> =>
+  inApp ? invoke("pad_profile_in_use", { id }) : (demoProfiles.all().controller?.inUse ?? null);
+const onProfiles = (command: string, args: Record<string, unknown>, demo: () => void) =>
+  pretend("profiles", () => (inApp ? call(command, args) : new Promise((done) => setTimeout(() => done(demo()), 300))));
+/** `to` is `null` for a new one on this PC. */
+export const createPadProfile = (id: string, to: Place | null, name: string) =>
+  onProfiles("create_pad_profile", { id, to, name }, () => demoProfiles.set("create", to, asNew(name)));
+/** `macros` is `null` when they stay the same. */
+export const changePadProfile = (id: string, at: Place, details: Details, macros: Macros | null) =>
+  onProfiles("change_pad_profile", { id, at, details, macros }, () => demoProfiles.set("change", at, details, macros ?? demoProfiles.macrosOf(at)));
+export async function padMacros(id: string, at: Place): Promise<Macros> {
+  await pretend("macros", async () => {});
+  return inApp ? invoke("pad_macros", { id, at }) : demoProfiles.macrosOf(at);
+}
+export const copyPadProfile = (id: string, from: Place, to: Place | null) =>
+  onProfiles("copy_pad_profile", { id, from, to }, () => demoProfiles.set("copy", to, demoProfiles.get(from)));
+export const deletePadProfile = (id: string, at: Place) => onProfiles("delete_pad_profile", { id, at }, () => demoProfiles.set("delete", at, null));
+/** `number` is from the `undo` of `padProfiles`. */
+export const undoPadProfile = (number: number) => onProfiles("undo_pad_profile", { number }, () => demoProfiles.undo());
+/** Newest first. */
+export async function padCopies(): Promise<PastCopy[]> {
+  if (inApp) return invoke("pad_copies");
+  return preview.has("nocopies") ? [] : [1, 5, 40].map((days) => ({ at: Date.UTC(2026, 11, 7 - days, 15, days), slots: demoProfiles.first }));
+}
+/** Adds it to the ones on this PC. */
+export const bringBackPadProfile = (at: number, slot: number) =>
+  onProfiles("bring_back_pad_profile", { at, slot }, () => demoProfiles.set("add", null, demoProfiles.first[slot]));
+/** The same files as 8BitDo's own program. `false` or `null` when the user closed the window that asks which file. */
+export const exportPadProfile = async (id: string, from: Place): Promise<boolean> => (inApp ? invoke("export_pad_profile", { id, from }) : true);
+export const importPadProfile = async (): Promise<number | null> => {
+  if (inApp) return invoke("import_pad_profile");
+  demoProfiles.set("add", null, asNew("From a file"));
+  return 1;
+};
+
+/** The profiles of an Xbox Elite Series 2 on a cable. `null`: Fettle can't read them. */
+export const eliteProfiles = async (id: string): Promise<EliteProfiles | null> =>
+  inApp ? invoke("elite_profiles", { id }) : preview.has("noelite") ? null : demoElite;
+export const setEliteButtons = (id: string, profile: number, buttons: number[]) =>
+  pretend("profiles", async () => {
+    if (inApp) return call("set_elite_buttons", { id, profile, buttons });
+    await new Promise((done) => setTimeout(done, 300));
+    demoElite = { ...demoElite, profiles: demoElite.profiles.map((p, i) => (i === profile ? { ...p, buttons } : p)) };
+  });
 
 /** The fine haptics of a DualSense on a cable. Strengths are in percent, and `null` stops the sound. */
 export const playEffect = (id: string, effect: (typeof EFFECTS)[number], strength: number) =>
@@ -226,10 +281,12 @@ export function onFrame(fn: (frame: Frame) => void): () => void {
 function demoControllers(): Controller[] {
   const demo = preview.get("demo") ?? "ds4";
   const make = (family: Family, name: string | null, rest: Partial<Controller> = {}): Controller => ({
-    id: family, unit: family, family, name, connection: "cable", status: "live", rumbles: rest.status === undefined, ...rest,
+    id: family, unit: family, family, name, known: family !== "other", connection: "cable", status: "live", rumbles: rest.status === undefined, ...rest,
   });
   switch (demo) {
     case "none": return [];
+    case "other": return [make("xbox", null, { known: false })];
+    case "elite": return [make("xbox", "Xbox Elite Series 2")];
     case "blocked": return [make("ds4", "DualShock 4", { status: "blocked" })];
     case "recognized": return [make("switch", "Switch Pro Controller", { status: "recognized", connection: "bluetooth" })];
     case "two": return [make("ds4", "DualShock 4", { connection: "bluetooth" }), make("xbox", null, { connection: "wireless" })];
@@ -258,11 +315,38 @@ function demoCheckups(): PastCheckup[] {
 }
 
 let demoDrift = 0.14;
-let demoRing: RingEffect = "off";
+const demoProfiles = (() => {
+  const racing: Details = { ...asNew("Racing"), triggers: [[0, 140], [0, 255]], buttons: asNew("").buttons.map((b, i) => (i === 18 ? 0x2000 : i === 19 ? 0x10 : b)) };
+  const shooter: Details = { ...asNew("Shooter"), sticks: [[8, 128], [4, 120]], macros: 2 };
+  const kept = preview.has("kept") ? ["Platform games", "Old one", "Couch co-op", "Fighting"].map((name, i) => ({ id: String(i), details: { ...asNew(name), macros: i % 3 } })) : [];
+  const macros = noMacros();
+  macros[0] = { name: "Slide and jump", button: 21, repeats: 1, pause: 0, steps: finished([[120, 0x1000, 0, 0x007f, 0x7f7f], nothing(40), [60, 0x2000, 0, 0x007f, 0x7f7f]]) };
+  macros[1] = { name: "Rapid fire", button: 19, repeats: FOREVER, pause: 30, steps: finished([[40, 0x8000, 0, 0x7f7f, 0x7f7f]]) };
+  const first = [racing, shooter, null];
+  return { ...pretendProfiles({ controller: { inUse: 0, slots: first }, kept }, new Map([[shooter, macros]])), first };
+})();
+let demoRing: Ring = {
+  effect: RING_EFFECTS.find((e) => e === preview.get("ring")) ?? "off",
+  profile: preview.has("noprofile") ? null : {
+    index: 0,
+    name: "Racing",
+    colors: [
+      { effect: "tracing", color: [0, 255, 255], background: [0, 0, 60] },
+      { effect: "fire", color: [255, 70, 0], background: [200, 0, 0], speed: 7 },
+      { effect: "own", colors: Array.from({ length: 24 }, (_, i) => [...Object.values(COLORS)[i % 10]]) },
+    ],
+  },
+};
+
+let demoElite: EliteProfiles = {
+  inUse: preview.has("off") ? null : 0,
+  profiles: [[5, 4, 7, 6], [0, 14, 8, 12], USUAL.slice(0, 4)].map((paddles) => ({ buttons: [...paddles, ...USUAL.slice(4)], color: null, locked: preview.has("locked") })),
+};
 
 function demoFrames(fn: (frame: Frame) => void): () => void {
   let n = 0;
   const still = preview.has("still");
+  const paddle = preview.get("demo") === "elite" ? B.paddleUpperLeft : 0;
   const pushes = !still && preview.get("page") === "calibrate";
   const step = () => {
     const at = (i: number, r: number, way: number): Point => [Math.cos((i / 40) * way) * r, Math.sin((i / 40) * way) * r];
@@ -275,7 +359,7 @@ function demoFrames(fn: (frame: Frame) => void): () => void {
       right: pushes && n % 60 < 20 ? [-0.7, -0.7] : [0.024, -0.016],
       l2: still ? 0.6 : (Math.sin(n / 30) + 1) / 2,
       r2: 0,
-      buttons: still ? B.south | B.up | B.l1 : 1 << Math.floor(n / 30) % 17,
+      buttons: still ? B.south | B.up | B.l1 | paddle : 1 << Math.floor(n / 30) % (paddle ? 21 : 17),
       battery: preview.has("nobattery") ? null : preview.has("low") ? { percent: 5, charging: false } : { percent: 85, charging: true },
       touches: [[0.3, 0.4]],
       leftTrail,

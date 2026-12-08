@@ -24,6 +24,8 @@ pub const SONY: u16 = 0x054c;
 /// The normal one, not the Edge.
 pub const DUALSENSE: u16 = 0x0ce6;
 pub const MICROSOFT: u16 = 0x045e;
+/// Windows gives newer Xbox controllers this number on a cable. `HidInfo::real_pid` has their own.
+pub const ANY_XBOX: u16 = 0x02ff;
 pub const NINTENDO: u16 = 0x057e;
 pub const EIGHT_BIT_DO: u16 = 0x2dc8;
 /// The 8BitDo Ultimate 2 outside Xbox mode, with its switch on D and on BT.
@@ -74,5 +76,7 @@ mod tests {
         assert_eq!(identify(0x054c, 0x0ce6).family, Family::DualSense);
         assert_eq!(identify(0x045e, 0xffff), Model { family: Family::Xbox, name: None });
         assert_eq!(identify(0x1234, 1).family, Family::Other);
+        assert_eq!(identify(MICROSOFT, ANY_XBOX).name, None);
+        assert_eq!(identify(MICROSOFT, 0x0b00).name, Some("Xbox Elite Series 2"));
     }
 }

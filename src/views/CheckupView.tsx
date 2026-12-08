@@ -6,6 +6,7 @@ import { addCheckup, logError, onFrame, pastCheckups, preview, savePicture, watc
 import { Checkup, STEPS, grade, type Finding, type PastCheckup, type Result, type Step } from "../lib/checkup.ts";
 import { buttonNames, day, list, nameOf, percent } from "../lib/format.ts";
 import { t } from "../lib/i18n.ts";
+import { TRIGGERS } from "../lib/models.ts";
 import type { Controller, Frame } from "../lib/pad.ts";
 import { asUrl, drawPicture, toPng } from "../lib/picture.ts";
 import { useToast } from "../lib/toasts.tsx";
@@ -49,7 +50,7 @@ function OneController({ controller, picker, onCalibrate }: { controller: Contro
   return (
     <div className="bench">
       <section className="mat">
-        <Scene family={controller.family} name={nameOf(controller)} frame={null} />
+        <Scene controller={controller} frame={null} />
       </section>
       <aside className="side">
         {picker}
@@ -131,10 +132,10 @@ function Run({ controller, onDone, onStop }: { controller: Controller; onDone: (
     <div className="bench">
       <section className="mat">
         <Scene
-          family={controller.family}
-          name={nameOf(controller)}
+          controller={controller}
           frame={frame}
           todo={run.todo()}
+          start={step === "triggers" ? TRIGGERS : undefined}
           dials={{ left: run.left.reach, right: run.right.reach, leftMarks: run.left.settled, rightMarks: run.right.settled }}
         />
       </section>

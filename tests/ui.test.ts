@@ -32,7 +32,8 @@ test("every phrase exists in three languages with the same blanks", () => {
 
 test("buttons have the same numbers on both sides", () => {
   const rust = readFileSync("src-tauri/src/report.rs", "utf8");
-  for (const [name, bit] of Object.entries(B)) {
+  // The paddles are in elite.test.ts.
+  for (const [name, bit] of Object.entries(B).filter(([name]) => !name.startsWith("paddle"))) {
     const shift = Math.log2(bit);
     const value = shift === 0 ? "1" : `1 << ${shift}`;
     assert.ok(rust.includes(`pub const ${name.toUpperCase()}: u32 = ${value};`), name);

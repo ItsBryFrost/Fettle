@@ -5,6 +5,7 @@ import { Report } from "../components/Report.tsx";
 import { StartWithWindows } from "../components/StartWithWindows.tsx";
 import { openLogFolder, preview, tryWarning, type OnClose, type Settings, type Theme } from "../lib/api.ts";
 import { getLanguage, t } from "../lib/i18n.ts";
+import { MODELS } from "../lib/models.ts";
 import { useToast } from "../lib/toasts.tsx";
 import type { Updates } from "../lib/useUpdates.ts";
 import { PatchNotesView } from "./PatchNotesView.tsx";
@@ -106,8 +107,13 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
           <p role="status" className="answer">
             {answer === "looking" ? t("update.looking") : answer === "newest" ? t("update.newest") : updates.offer ? t("update.ready", { v: updates.offer.version }) : answer?.error}
           </p>
-          <p className="apart">{t("set.privacy")}</p>
+          <p className="apart">{t("set.made")}</p>
+          <p>{t("set.privacy")}</p>
           <p>{t("set.credits")}</p>
+          <p className="apart">{t("set.models")}</p>
+          <ul className="credits">
+            {Object.values(MODELS).map((m) => <li key={m.id}>“{m.title}”, {m.by}</li>)}
+          </ul>
         </div>
       </section>
     </div>

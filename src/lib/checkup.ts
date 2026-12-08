@@ -31,8 +31,8 @@ export type Result = {
 export type PastCheckup = { at: number; result: Result };
 
 /** Only for showing what's left to do: triggers aren't buttons, but they're ticked off the same way. */
-export const L2 = 1 << 20;
-export const R2 = 1 << 21;
+export const L2 = 1 << 24;
+export const R2 = 1 << 25;
 
 /** The home button is left out: it opens Steam or the Game Bar in the middle of the checkup. */
 export function buttonsOf(family: Family): number {

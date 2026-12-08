@@ -6,7 +6,7 @@ import { NotLive, WithController, type ControllerChoice } from "../components/Wi
 import { calibration, onFrame, preview, watch } from "../lib/api.ts";
 import { Pushes, compare, healthy, letGo, type Sticks } from "../lib/calibration.ts";
 import { RELEASES } from "../lib/checkup.ts";
-import { day, nameOf, percent } from "../lib/format.ts";
+import { day, percent } from "../lib/format.ts";
 import { t } from "../lib/i18n.ts";
 import { noReach, type Controller, type Frame, type Point } from "../lib/pad.ts";
 import { useToast } from "../lib/toasts.tsx";
@@ -39,7 +39,7 @@ function NotPossible({ controller, picker }: { controller: Controller; picker: R
   return (
     <div className="bench">
       <section className="mat">
-        <Scene family={controller.family} name={nameOf(controller)} frame={null} />
+        <Scene controller={controller} frame={null} />
       </section>
       <aside className="side">
         {picker}
@@ -353,8 +353,7 @@ function Session({ controller, here, picker, onHold, onCheckup }: SessionProps) 
     <div className="bench">
       <section className="mat">
         <Scene
-          family={controller.family}
-          name={nameOf(controller)}
+          controller={controller}
           frame={frame}
           dials={{ left: noReach(), right: noReach(), leftMarks: marks.left, rightMarks: marks.right }}
         />

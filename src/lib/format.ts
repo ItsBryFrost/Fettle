@@ -13,10 +13,17 @@ export const day = (at: number) => new Intl.DateTimeFormat(locale(), { day: "num
 export const date = (at: number | string) =>
   new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeZone: typeof at === "string" ? "UTC" : undefined }).format(new Date(at));
 
+export const moment = (at: number) => new Intl.DateTimeFormat(locale(), { dateStyle: "long", timeStyle: "short" }).format(at);
+
+/** Short ones in ms, longer ones in seconds. */
+export const duration = (ms: number) =>
+  ms < 1000 ? `${ms} ms` : new Intl.NumberFormat(locale(), { style: "unit", unit: "second", maximumFractionDigits: 1 }).format(ms / 1000);
+
 export const list = (items: string[]) => new Intl.ListFormat(locale(), { type: "conjunction" }).format(items);
 
-export function nameOf(c: Pick<Controller, "name" | "family">): string {
+export function nameOf(c: Pick<Controller, "name" | "family"> & { known?: boolean }): string {
   if (c.name) return c.name;
+  if (c.known === false) return t("pad.other");
   return c.family === "xbox" ? t("pad.xbox") : c.family === "switch" ? t("pad.switch") : t("pad.other");
 }
 

@@ -21,6 +21,8 @@ pub mod button {
     pub const HOME: u32 = 1 << 14;
     pub const TOUCHPAD: u32 = 1 << 15;
     pub const MUTE: u32 = 1 << 16;
+    /// The first of four on the back: upper right, lower right, upper left, lower left.
+    pub const PADDLES_FROM: u32 = 17;
 }
 use button::*;
 

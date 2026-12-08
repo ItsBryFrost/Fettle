@@ -56,6 +56,7 @@ mod tests {
             unit: "secret-unit".into(),
             family: Family::Ds4,
             name: Some("DualShock 4"),
+            known: true,
             connection: Connection::Cable,
             status: Status::Live,
             rumbles: true,

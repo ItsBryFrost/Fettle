@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ColorChoice } from "../components/ColorChoice.tsx";
+import { RingLights, useRing } from "../components/RingLights.tsx";
 import { Scene } from "../components/Scene.tsx";
+import { Slider } from "../components/Slider.tsx";
 import { StartWithWindows } from "../components/StartWithWindows.tsx";
 import { NotLive, SwitchNote, WithController, type ControllerChoice } from "../components/WithController.tsx";
-import { feelSound, feltSound, keepProfile, keptProfile, onFrame, playEffect, ringEffect, rumble, setLight, setRingEffect, setTriggers, watch } from "../lib/api.ts";
-import { nameOf, percent } from "../lib/format.ts";
+import { feelSound, feltSound, keepProfile, keptProfile, playEffect, rumble, setLight, setTriggers } from "../lib/api.ts";
+import { nameOf } from "../lib/format.ts";
 import { t } from "../lib/i18n.ts";
 import {
-  COLORS, COLOR_NAMES, EFFECTS, FEELS, NORMAL, NOTHING, RING_EFFECTS, fromHex, isOff, nameOfColor, newestOnly, remember, remembered, toHex,
-  type Light, type Profile, type RingEffect, type Trigger, type Triggers,
+  EFFECTS, FEELS, NORMAL, NOTHING, isOff, newestOnly, remember, remembered, type Light, type Profile, type Trigger, type Triggers,
 } from "../lib/light.ts";
-import type { Controller, Frame } from "../lib/pad.ts";
+import type { Controller } from "../lib/pad.ts";
 import { useToast } from "../lib/toasts.tsx";
+import { useFrame } from "../lib/useFrame.ts";
 
 const possible = (c: Controller) => c.family === "ds4" || c.family === "dualsense";
 
@@ -33,7 +36,7 @@ function NotPossible({ controller, picker }: { controller: Controller; picker: R
   return (
     <div className="bench">
       <section className="mat">
-        <Scene family={controller.family} name={nameOf(controller)} frame={null} />
+        <Scene controller={controller} frame={null} />
       </section>
       <aside className="side">
         {picker}
@@ -56,77 +59,30 @@ function NotPossible({ controller, picker }: { controller: Controller; picker: R
 function OnlyRumble({ controller, picker }: { controller: Controller; picker: ReactNode }) {
   const frame = useFrame(controller.id);
   const [shaking, setShaking] = useState(false);
-  const [ring, pickRing] = useRing(controller);
+  const ring = useRing(controller);
   return (
     <div className="bench">
       <section className={shaking ? "mat shaking" : "mat"}>
-        <Scene family={controller.family} name={nameOf(controller)} frame={frame} />
+        <Scene controller={controller} frame={frame} />
         <Rumble id={controller.id} effects={false} onShake={setShaking} />
       </section>
       <aside className="side">
         {picker}
         <div className="tag">
           <h1>{nameOf(controller)}</h1>
-          <p>{t(ring ? "ring.text" : "rumble.only")}</p>
+          <p>{t(ring.now ? "ring.text" : "rumble.only")}</p>
         </div>
-        {ring && (
-          <div className="tag">
-            <h2>{t("light.title")}</h2>
-            <div className="feels ring" role="radiogroup" aria-label={t("light.title")}>
-              {RING_EFFECTS.map((e) => (
-                <button key={e} role="radio" aria-checked={ring === e} onClick={() => pickRing(e)}>{t(`ring.${e}`)}</button>
-              ))}
-            </div>
-            <p>{t(`ringText.${ring}`)}</p>
-            <p>{t("ring.star")}</p>
+        {ring.now && <RingLights ring={ring.now} onEffect={ring.pickEffect} onColors={ring.pickColors} />}
+        {/* Over Bluetooth it acts like one of Nintendo's. */}
+        {controller.family === "switch" && controller.name?.startsWith("8BitDo") && (
+          <div className="tag where">
+            <p>{t("ring.receiver")}</p>
           </div>
         )}
         <SwitchNote controller={controller} />
       </aside>
     </div>
   );
-}
-
-/** Asked again now and then, because the controller's Star button changes it too. */
-function useRing({ id, family }: Controller) {
-  const toast = useToast();
-  const [ring, setRing] = useState<RingEffect | null>(null);
-  const changes = useRef(0);
-  const look = useMemo(() => async () => {
-    const before = changes.current;
-    const now = await ringEffect(id).catch(() => null);
-    // Something picked meanwhile is newer. One missed answer doesn't take the choices away.
-    if (before === changes.current) setRing((old) => now ?? old);
-  }, [id]);
-  useEffect(() => {
-    if (family !== "eightbitdo") return;
-    look();
-    const timer = window.setInterval(() => !document.hidden && look(), 3000);
-    return () => window.clearInterval(timer);
-  }, [family, look]);
-  const send = useMemo(() => newestOnly((e: RingEffect) => setRingEffect(id, e), (e) => {
-    toast({ text: String(e), tone: "error" });
-    look();
-  }), [id, look, toast]);
-  const pick = (e: RingEffect) => {
-    changes.current++;
-    setRing(e);
-    send(e);
-  };
-  return [ring, pick] as const;
-}
-
-function useFrame(id: string) {
-  const [frame, setFrame] = useState<Frame | null>(null);
-  useEffect(() => {
-    const stop = onFrame((f) => f.id === id && setFrame(f));
-    watch(id);
-    return () => {
-      stop();
-      watch(null);
-    };
-  }, [id]);
-  return frame;
 }
 
 function Lights({ controller, picker, warns }: { controller: Controller; picker: ReactNode; warns: boolean }) {
@@ -201,7 +157,7 @@ function Lights({ controller, picker, warns }: { controller: Controller; picker:
   return (
     <div className="bench">
       <section className={shaking ? "mat shaking" : "mat"}>
-        <Scene family={controller.family} name={nameOf(controller)} frame={frame} light={now.light} />
+        <Scene controller={controller} frame={frame} light={now.light} />
         {controller.family === "dualsense" && (
           <TriggerFeel value={now.triggers ?? [NORMAL, NORMAL]} onChange={(triggers) => change({ triggers })} />
         )}
@@ -242,33 +198,10 @@ function Lights({ controller, picker, warns }: { controller: Controller; picker:
 }
 
 function LightPicker({ light, onChange }: { light: Light | null; onChange: (l: Light) => void }) {
-  const name = light && nameOfColor(light.color);
-  const pick = (color: Light["color"]) => onChange({ color, brightness: light?.brightness ?? 100 });
   return (
     <>
       <h1>{t("light.title")}</h1>
-      <div className="swatches" role="radiogroup" aria-label={t("light.title")}>
-        {COLOR_NAMES.map((n) => (
-          <button
-            key={n}
-            role="radio"
-            className={n === "off" ? "swatch swatch-off" : "swatch"}
-            aria-checked={name === n}
-            aria-label={t(`color.${n}`)}
-            title={t(`color.${n}`)}
-            style={n === "off" ? undefined : { background: toHex(COLORS[n]) }}
-            onClick={() => pick([...COLORS[n]])}
-          />
-        ))}
-      </div>
-      <label className="own">
-        <input
-          type="color"
-          value={toHex(light && !isOff(light.color) ? light.color : COLORS.white)}
-          onChange={(e) => pick(fromHex(e.target.value))}
-        />
-        {t("light.own")}
-      </label>
+      <ColorChoice label={t("light.title")} color={light?.color ?? null} onPick={(color) => onChange({ color, brightness: light?.brightness ?? 100 })} />
       <Slider
         label={t("light.brightness")}
         value={light?.brightness ?? 100}
@@ -387,29 +320,5 @@ function Rumble({ id, effects, onShake }: { id: string; effects: boolean; onShak
         ))}
       </div>
     </div>
-  );
-}
-
-function Slider({ label, value, min, max = 100, of = max, step = 5, disabled, onChange }: {
-  label: string;
-  value: number;
-  min: number;
-  max?: number;
-  /** What counts as 100%. */
-  of?: number;
-  step?: number;
-  disabled?: boolean;
-  onChange: (n: number) => void;
-}) {
-  const text = percent(value / of);
-  return (
-    <label className="slider">
-      <span>{label}</span>
-      <span>{text}</span>
-      <input
-        type="range" min={min} max={max} step={step} value={value} disabled={disabled} aria-valuetext={text}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </label>
   );
 }

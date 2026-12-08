@@ -2,10 +2,11 @@
 
 use crate::{
     calibrate::Model,
+    elite,
     hid::{self, HidInfo, Listener},
     identify::{self, Family},
     lights, log,
-    report::{self, PadState},
+    report::{self, PadState, button::PADDLES_FROM},
     switch::{self, Wire},
     xinput,
 };
@@ -48,6 +49,8 @@ pub struct Controller {
     pub unit: String,
     pub family: Family,
     pub name: Option<&'static str>,
+    /// `false`: a brand Fettle doesn't know, maybe in Xbox mode.
+    pub known: bool,
     pub connection: Connection,
     pub status: Status,
     /// Fettle can make it rumble.
@@ -119,6 +122,7 @@ impl Live {
 
 struct Pad {
     info: Controller,
+    /// For an Xbox controller, only once its real number is known.
     device: Option<HidInfo>,
     motors: Option<Motors>,
     live: Arc<Mutex<Live>>,
@@ -126,6 +130,8 @@ struct Pad {
     done: Arc<AtomicBool>,
     /// It's on the screen right now.
     looked_at: Arc<AtomicBool>,
+    /// It's the Elite Series 2 that `elite` hears.
+    paddles: Arc<AtomicBool>,
     /// `arrivals` has named it.
     greeted: bool,
 }
@@ -134,12 +140,13 @@ impl Pad {
     fn new(id: String, unit: String, family: Family, name: Option<&'static str>, connection: Connection, status: Status) -> Self {
         let live = Live { frame: Frame { id: id.clone(), ..Default::default() }, ..Default::default() };
         Self {
-            info: Controller { id, unit, family, name, connection, status, rumbles: false },
+            info: Controller { id, unit, family, name, known: family != Family::Other, connection, status, rumbles: false },
             device: None,
             motors: None,
             live: Arc::new(Mutex::new(live)),
             done: Arc::default(),
             looked_at: Arc::default(),
+            paddles: Arc::default(),
             greeted: false,
         }
     }
@@ -204,6 +211,11 @@ impl Bench {
         let pads = lock(&self.pads);
         let mut same = pads.iter().filter(|p| matches!(p.motors, Some(Motors::Xbox(slot)) if xinput::numbers(slot) == Some((vid, pid))));
         same.next().is_some_and(|p| p.info.id == id) && same.next().is_none()
+    }
+
+    /// The only Elite Series 2 on a cable.
+    pub fn only_elite(&self, id: &str) -> bool {
+        lock(&self.pads).iter().any(|p| p.info.id == id && p.paddles.load(Ordering::Relaxed))
     }
 
     /// Tell each controller whether someone can see it.
@@ -298,6 +310,7 @@ impl Bench {
         let before: Vec<Controller> = pads.iter().map(|p| p.info.clone()).collect();
         pads.retain(|p| {
             !p.done.load(Ordering::Relaxed)
+                && p.device.as_ref().is_none_or(|d| known.contains_key(&d.path))
                 && p.info.status != Status::Blocked // dropped here so it's tried again below
                 && (hids.iter().any(|h| h.0 == p.info.id) || slots.iter().any(|s| s.0 == p.info.id))
         });
@@ -317,9 +330,13 @@ impl Bench {
                 } else {
                     Connection::Wireless
                 };
-                pads.push(add_xinput(id, slot, vid, pid, connection));
+                pads.push(add_xinput(id.clone(), slot, vid, pid, connection));
+            }
+            if (vid, pid) == (identify::MICROSOFT, identify::ANY_XBOX) {
+                name_xbox(&mut pads, &id, known);
             }
         }
+        find_paddles(&pads);
         // The same order every time, so a retried controller doesn't look like a change.
         pads.sort_by(|a, b| a.info.id.cmp(&b.info.id));
         let after: Vec<Controller> = pads.iter().map(|p| p.info.clone()).collect();
@@ -331,6 +348,39 @@ impl Bench {
         }
         before != after
     }
+}
+
+/// Windows doesn't say which of its places belongs to which device. So this waits until those left are all the same model.
+fn name_xbox(pads: &mut [Pad], id: &str, known: &HashMap<String, HidInfo>) {
+    let mut left = known.values().filter(|i| {
+        i.gamepad && i.xinput && i.pid == identify::ANY_XBOX && !pads.iter().any(|p| p.device.as_ref() == Some(*i))
+    });
+    let Some(device) = left.next() else { return };
+    let Some(pid) = device.real_pid.filter(|_| left.all(|i| i.real_pid == device.real_pid)) else { return };
+    if let Some(pad) = pads.iter_mut().find(|p| p.info.id == id && p.device.is_none()) {
+        pad.info.name = identify::identify(identify::MICROSOFT, pid).name;
+        pad.info.unit = xinput_unit(identify::MICROSOFT, pid);
+        // It's right behind the USB port. Windows says it's on its battery.
+        pad.info.connection = Connection::Cable;
+        pad.device = Some(device.clone());
+    }
+}
+
+/// With two of them, there's no telling whose paddles are pressed.
+fn find_paddles(pads: &[Pad]) {
+    let is_elite = |p: &Pad| p.device.as_ref().is_some_and(|d| d.xinput && d.real_pid == Some(elite::PID));
+    let count = pads.iter().filter(|p| is_elite(p)).count();
+    if count > 0 {
+        elite::listen();
+    }
+    for pad in pads {
+        pad.paddles.store(count == 1 && is_elite(pad), Ordering::Relaxed);
+    }
+}
+
+/// Windows doesn't say which one it is, so controllers of the same model share their past checkups.
+fn xinput_unit(vid: u16, pid: u16) -> String {
+    id(&format!("xinput {vid:04x} {pid:04x}"))
 }
 
 /// FNV-1a: the same controller on the same connection gets the same id every time.
@@ -529,13 +579,15 @@ fn add_xinput(id: String, slot: u32, vid: u16, pid: u16, connection: Connection)
     let model = identify::identify(vid, pid);
     // A brand we don't know, in Xbox mode, still has the Xbox layout.
     let family = if model.family == Family::Other { Family::Xbox } else { model.family };
-    // Windows doesn't say which one it is, so controllers of the same model share their past checkups.
-    let unit = self::id(&format!("xinput {vid:04x} {pid:04x}"));
-    let pad = Pad::new(id, unit, family, model.name, connection, Status::Live);
-    let (live, done) = (pad.live.clone(), pad.done.clone());
+    let mut pad = Pad::new(id, xinput_unit(vid, pid), family, model.name, connection, Status::Live);
+    pad.info.known = model.family != Family::Other;
+    let (live, done, paddles) = (pad.live.clone(), pad.done.clone(), pad.paddles.clone());
     thread::spawn(move || {
         while !done.load(Ordering::Relaxed) {
-            let Some(state) = xinput::read(slot) else { break };
+            let Some(mut state) = xinput::read(slot) else { break };
+            if paddles.load(Ordering::Relaxed) {
+                state.buttons |= elite::paddles() << PADDLES_FROM;
+            }
             {
                 let mut live = lock(&live);
                 if !live.heard || live.frame.state != state {
@@ -622,6 +674,37 @@ mod tests {
         assert_eq!((frame.state.buttons, frame.pressed), (0, 4));
         live.push(PadState::default());
         assert_eq!(live.take().unwrap().pressed, 0);
+    }
+
+    #[test]
+    fn names_xbox_controllers_only_when_sure() {
+        let device = |path: &str, pid| HidInfo {
+            path: path.into(),
+            vid: identify::MICROSOFT,
+            pid: identify::ANY_XBOX,
+            gamepad: true,
+            report_len: 16,
+            feature_len: 0,
+            output_len: 0,
+            bluetooth: false,
+            xinput: true,
+            receiver: false,
+            real_pid: Some(pid),
+        };
+        let pad = |id: &str| Pad::new(id.into(), String::new(), Family::Xbox, None, Connection::Wireless, Status::Live);
+        let elite = device("a", 0x0b00);
+        let mut known = HashMap::from([("a".into(), elite.clone()), ("b".into(), device("b", 0x0b12))]);
+        let mut pads = vec![pad("1"), pad("2")];
+        name_xbox(&mut pads, "1", &known);
+        assert_eq!(pads[0].info.name, None, "it could be either");
+
+        let other = known.remove("b").unwrap();
+        name_xbox(&mut pads, "1", &known);
+        assert_eq!((pads[0].info.name, &pads[0].info.connection), (Some("Xbox Elite Series 2"), &Connection::Cable));
+        known.insert("b".into(), other);
+        name_xbox(&mut pads, "1", &known);
+        name_xbox(&mut pads, "2", &known);
+        assert_eq!(pads.iter().map(|p| p.info.name).collect::<Vec<_>>(), [Some("Xbox Elite Series 2"), Some("Xbox Series X|S")]);
     }
 
     /// Which reports a Switch controller sends, without asking it anything: 30 is full, 3f is short. Nintendo's

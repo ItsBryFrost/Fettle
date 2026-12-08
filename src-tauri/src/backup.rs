@@ -6,7 +6,7 @@
 use crate::{
     bench::{Bench, lock},
     lights, log,
-    store::{Calibrations, Checkups, Profiles, Settings, Store, now, parse_value},
+    store::{Calibrations, Checkups, Profiles, Settings, Shelf, Store, now, parse_value},
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -23,6 +23,7 @@ pub struct Backup {
     pub checkups: Checkups,
     pub calibrations: Calibrations,
     pub profiles: Profiles,
+    pub shelf: Shelf,
 }
 
 /// One that was opened and waits for the user's yes.
@@ -56,6 +57,7 @@ fn write(store: &Store) -> Value {
         "checkups": store.checkups,
         "calibrations": store.calibrations,
         "profiles": store.profiles,
+        "shelf": store.shelf,
     })
 }
 
@@ -85,6 +87,8 @@ fn read(bytes: &[u8]) -> Result<Backup, String> {
         checkups: parse_value(file["checkups"].take()).map_err(not_ours)?,
         calibrations: parse_value(file["calibrations"].take()).map_err(not_ours)?,
         profiles: parse_value(file["profiles"].take()).map_err(not_ours)?,
+        // Backups from before there was one don't have it.
+        shelf: if file["shelf"].is_null() { Shelf::default() } else { parse_value(file["shelf"].take()).map_err(not_ours)? },
     })
 }
 
@@ -168,7 +172,7 @@ mod tests {
     use super::*;
     use crate::{
         lights::Light,
-        store::{Outcome, Profile},
+        store::{Outcome, Profile, Shelved},
     };
 
     fn folder(name: &str) -> std::path::PathBuf {
@@ -194,13 +198,14 @@ mod tests {
         old.begin_trial("pad", "original".into()).unwrap();
         old.close_trial("pad", Outcome::Saved).unwrap();
         old.keep_profile(profile("pad", 1)).unwrap();
+        old.change_shelf(|s| s.push(Shelved { id: "1".into(), data: "03".into() })).unwrap();
         let backup = read(&bytes(&old)).unwrap();
         let s = backup.summary();
         assert_eq!((s.checkups, s.controllers), (1, 1));
         Store::open(b.clone()).restore(backup, b"before").unwrap();
         let new = Store::open(b.clone());
         assert_eq!((&new.settings, &new.checkups), (&old.settings, &old.checkups));
-        assert_eq!((&new.calibrations, &new.profiles), (&old.calibrations, &old.profiles));
+        assert_eq!((&new.calibrations, &new.profiles, &new.shelf), (&old.calibrations, &old.profiles, &old.shelf));
         let kept = fs::read_dir(&b).unwrap().flatten().find(|e| e.file_name().to_string_lossy().starts_with("before-restore-"));
         assert_eq!(fs::read(kept.unwrap().path()).unwrap(), b"before");
         fs::remove_dir_all(a).unwrap();

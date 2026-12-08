@@ -4,6 +4,7 @@ mod autostart;
 mod backup;
 mod bench;
 mod calibrate;
+mod elite;
 mod haptics;
 mod hid;
 mod identify;
@@ -16,6 +17,7 @@ mod store;
 mod switch;
 mod trial;
 mod ultimate;
+mod ultimate_profiles;
 mod updates;
 mod warning;
 mod xinput;
@@ -238,8 +240,23 @@ pub fn run() {
             lights::play_effect,
             lights::feel_sound,
             lights::felt_sound,
-            ultimate::ring_effect,
+            ultimate::ring,
             ultimate::set_ring_effect,
+            ultimate::set_ring_colors,
+            ultimate_profiles::pad_profiles,
+            ultimate_profiles::pad_profile_in_use,
+            ultimate_profiles::create_pad_profile,
+            ultimate_profiles::change_pad_profile,
+            ultimate_profiles::copy_pad_profile,
+            ultimate_profiles::delete_pad_profile,
+            ultimate_profiles::export_pad_profile,
+            ultimate_profiles::import_pad_profile,
+            ultimate_profiles::pad_macros,
+            ultimate_profiles::undo_pad_profile,
+            ultimate_profiles::pad_copies,
+            ultimate_profiles::bring_back_pad_profile,
+            elite::elite_profiles,
+            elite::set_elite_buttons,
             warning::try_warning,
             shell::answer_closing,
             autostart::starts_with_windows,

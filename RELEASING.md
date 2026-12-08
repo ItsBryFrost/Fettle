@@ -9,7 +9,10 @@ npm version 0.2.0
 git push --follow-tags
 ```
 
+The first release keeps the number it already has: `npm version 0.1.0 --allow-same-version`.
+
 1. `npm version` turns `next` into the patch notes of 0.2.0. It fails if there are none, or if a language is missing.
+   It also writes the licenses of all libraries to `THIRD-PARTY.txt`.
 2. The tag starts **Actions > Release**, which tests, builds, signs, and makes a **draft** release.
 3. Try the installer from the draft, then click **Publish release**. Copies that are already installed then offer it by
    themselves: five seconds after they start, every six hours, or with **Check for updates** in Settings.

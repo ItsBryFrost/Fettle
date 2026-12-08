@@ -41,7 +41,7 @@ function LiveBench({ controller, picker, onCheckup }: { controller: Controller; 
   return (
     <div className="bench">
       <section className="mat">
-        <Scene family={controller.family} name={name} frame={frame} dials={live ? { left, right } : undefined} />
+        <Scene controller={controller} frame={frame} dials={live ? { left, right } : undefined} />
         {live && (
           <div className="mat-foot">
             <p>{frame ? t("bench.roll") : t("bench.waiting")}</p>

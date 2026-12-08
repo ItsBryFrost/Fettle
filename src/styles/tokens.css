@@ -21,8 +21,7 @@
   --on-paper-2: #4a6259;
   --paper-line: #cfc9b6;
 
-  --shell: #f4efe2; /* the controller */
-  --shell-part: #e0d9c5;
+  --paper-hover: #e0d9c5; /* under the mouse */
   --ink: #17382f;
 
   --dial: #17382f;
@@ -33,7 +32,6 @@
   --copper-hover: #ffa17a;
   --on-copper: #17382f;
   --trace: #ff8a5b; /* copper lines on the mat and the dials */
-  --todo: #d9541e; /* outlines on the controller, which is light in both themes */
   --focus: #ffc4a8;
 
   --behind: #0b1f19b3; /* over the page, behind a question */
@@ -58,8 +56,7 @@
   --paper: #fffdf6;
   --paper-line: #d8d2c0;
 
-  --shell: #fffdf6;
-  --shell-part: #e8e2d1;
+  --paper-hover: #e8e2d1;
 
   --dial: #fffdf6;
   --dial-edge: #17382f;
@@ -67,6 +64,44 @@
 
   --trace: #c4481a;
   --focus: #a33a12;
+}
+
+/* The controllers, which are the same in both themes. Light comes from above. */
+:root {
+  --pad-shadow: #04140f;
+  --pad-on-top: #ffb08d; /* pressed */
+  --pad-on-low: #f2713c;
+  --sign-green: #5fcf9a;
+  --sign-red: #ff7d78;
+  --sign-blue: #86b6ff;
+  --sign-pink: #f2a3d0;
+  --sign-yellow: #f5cb5c;
+}
+.pad-black {
+  --shell-top: #4b5053;
+  --shell-low: #1f2224;
+  --part-top: #43484b;
+  --part-low: #202325;
+  --dish-top: #1a1c1e;
+  --dish-low: #383c3f;
+  --pad-rim: #b9c4c6;
+  --pad-bulge: #8b9598;
+  --pad-line: #0c0d0e;
+  --pad-sign: #e9ecea;
+  --todo: #ff8a5b;
+}
+.pad-white {
+  --shell-top: #ffffff;
+  --shell-low: #cfd2d4;
+  --part-top: #ffffff;
+  --part-low: #dadddf;
+  --dish-top: #d3d6d9;
+  --dish-low: #f7f8f8;
+  --pad-rim: #ffffff;
+  --pad-bulge: #ffffff;
+  --pad-line: #7d8589;
+  --pad-sign: #5c6469;
+  --todo: #d9541e;
 }
 
 :root {

@@ -142,6 +142,32 @@ pub struct Profile {
     pub sound: Option<u8>,
 }
 
+/// A profile of an 8BitDo controller that's kept on this PC. See `ultimate_profiles.rs`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Shelved {
+    pub id: String,
+    /// The same bytes as in 8BitDo's own files, as hexadecimal text.
+    pub data: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Shelf {
+    pub schema_version: u64,
+    pub profiles: Vec<Shelved>,
+}
+
+impl Saved for Shelf {
+    const FILE: &'static str = "8bitdo-profiles.json";
+    const VERSION: u64 = 1;
+}
+
+impl Default for Shelf {
+    fn default() -> Self {
+        Self { schema_version: Self::VERSION, profiles: Vec::new() }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Profiles {
@@ -195,6 +221,7 @@ pub struct Store {
     pub checkups: Checkups,
     pub calibrations: Calibrations,
     pub profiles: Profiles,
+    pub shelf: Shelf,
     /// A saved file couldn't be used; it was kept under another name and defaults are in place.
     pub recovered: bool,
 }
@@ -208,7 +235,8 @@ impl Store {
         let (checkups, b) = load(&dir);
         let (calibrations, c) = load(&dir);
         let (profiles, d) = load(&dir);
-        Self { dir, settings, checkups, calibrations, profiles, recovered: a || b || c || d }
+        let (shelf, e) = load(&dir);
+        Self { dir, settings, checkups, calibrations, profiles, shelf, recovered: a || b || c || d || e }
     }
 
     pub fn save_settings(&self) -> Result<(), String> {
@@ -228,15 +256,16 @@ impl Store {
         if profile.light.is_some() || profile.triggers.is_some() || profile.sound.is_some() {
             next.profiles.push(profile);
         }
-        save(&self.dir, &next).map_err(|e| {
-            crate::log::write(&format!("couldn't save a profile: {e}"));
-            t!(
-                "This couldn't be saved on this PC. Check that the disk isn't full, then try again.",
-                "Não foi possível salvar isso neste PC. Veja se o disco não está cheio e tente de novo.",
-                "No se pudo guardar esto en este PC. Comprueba que el disco no esté lleno e inténtalo de nuevo."
-            )
-        })?;
+        save(&self.dir, &next).map_err(not_saved)?;
         self.profiles = next;
+        Ok(())
+    }
+
+    pub fn change_shelf(&mut self, change: impl FnOnce(&mut Vec<Shelved>)) -> Result<(), String> {
+        let mut next = self.shelf.clone();
+        change(&mut next.profiles);
+        save(&self.dir, &next).map_err(not_saved)?;
+        self.shelf = next;
         Ok(())
     }
 
@@ -328,6 +357,10 @@ impl Store {
         profiles.profiles.retain(|p| backup.profiles.profiles.iter().all(|b| b.unit != p.unit));
         profiles.profiles.extend(backup.profiles.profiles);
 
+        let mut shelf = self.shelf.clone();
+        shelf.profiles.retain(|p| backup.shelf.profiles.iter().all(|b| b.id != p.id));
+        shelf.profiles.extend(backup.shelf.profiles);
+
         let failed = |e: std::io::Error| {
             crate::log::write(&format!("couldn't restore a backup: {e}"));
             t!(
@@ -344,10 +377,21 @@ impl Store {
         self.checkups = checkups;
         save(&self.dir, &profiles).map_err(failed)?;
         self.profiles = profiles;
+        save(&self.dir, &shelf).map_err(failed)?;
+        self.shelf = shelf;
         save(&self.dir, &backup.settings).map_err(failed)?;
         self.settings = backup.settings;
         Ok(())
     }
+}
+
+fn not_saved(e: std::io::Error) -> String {
+    crate::log::write(&format!("couldn't save a profile: {e}"));
+    t!(
+        "This couldn't be saved on this PC. Check that the disk isn't full, then try again.",
+        "Não foi possível salvar isso neste PC. Veja se o disco não está cheio e tente de novo.",
+        "No se pudo guardar esto en este PC. Comprueba que el disco no esté lleno e inténtalo de nuevo."
+    )
 }
 
 /// The saved file, or defaults. `true` means there was one and it couldn't be used.

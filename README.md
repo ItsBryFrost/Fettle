@@ -2,15 +2,19 @@
 
 Checks, calibrates and tunes game controllers on Windows. By Rubber Duck Studio.
 
-**Where it stands:** 0.1.0, not released. It recognizes controllers, shows them moving live, and
+**Get it:** from [Releases](https://github.com/ItsBryFrost/Fettle/releases), for Windows 10 and 11. Windows may warn about it, because Fettle has no paid certificate:
+click **More info**, then **Run anyway**.
+
+**What it does:** it recognizes controllers, shows them moving live, and
 gives them a one-minute checkup with a score. It can also give the sticks of a DualShock 4 or DualSense a new center, set the light of
-PS4 and PS5 controllers, test the rumble of most brands, change how the triggers of a DualSense feel, and play the PC's sound through its haptics.
+PS4 and PS5 controllers, test the rumble of most brands, change how the triggers of a DualSense feel, play the PC's sound through its haptics,
+change the lights and profiles of an 8BitDo Ultimate 2 Bluetooth, and choose what the paddles and buttons of an Xbox Elite Series 2 do.
 
 | Controller | Recognized | Live | Calibrate | Light and rumble |
 |---|---|---|---|---|
 | DualShock 4 | Yes | Yes, cable and Bluetooth | Stick center, by cable. Not tried on a real one yet | Yes |
 | DualSense | Yes | Yes, cable and Bluetooth | Stick center, by cable, not the Edge. Trying, going back, saving and putting the original back work on a real one | Yes, triggers, and haptics by cable |
-| Xbox, and others in Xbox mode | Yes | Yes | Not yet | Rumble, tried on an 8BitDo Ultimate 2. The light effect of the Ultimate 2 Bluetooth changes on its receiver, but not properly yet |
+| Xbox, and others in Xbox mode | Yes | Yes | Not yet | Rumble, tried on an 8BitDo Ultimate 2. The lights of the Ultimate 2 Bluetooth, on its receiver |
 | Switch Pro Controller | Yes | Yes. Over Bluetooth, tried on an 8BitDo that acts like one | Not yet | Rumble, tried the same way |
 | 8BitDo in D or Bluetooth mode | Yes | Yes. Not tried on a real one yet | Not yet | Rumble on the Ultimate 2. Not tried on a real one yet |
 | Joy-Con, Switch 2 Pro Controller | Yes | Not yet | Not yet | Not yet |
@@ -26,8 +30,19 @@ such as Steam, Fettle leaves that as it is. The messages of Nintendo and 8BitDo 
 [SDL](https://github.com/libsdl-org/SDL) (zlib license).
 
 The light messages of the 8BitDo Ultimate 2 are described in
-[8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (MIT license). Fettle chooses one of its four
-effects, and doesn't write to the settings saved in it.
+[8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux) (MIT license), and its settings in
+[docs](docs/8bitdo-ultimate-2-bluetooth.md). Fettle writes only what you change. Before the first change it keeps a copy of all
+its settings in `%APPDATA%\app.fettle.desktop`.
+
+The same controller has room for three profiles. On its receiver, the Profiles page creates, changes, copies and deletes them, and keeps more
+on the PC. Files are the same as those of 8BitDo's own program. Macros can be recorded from the controller or made step by
+step. Changes can be undone until Fettle closes, and safety copies of the controller's profiles can be brought back later. Profiles,
+macros and undo work on a real controller.
+
+An Xbox Elite Series 2 on a cable shows its four paddles live, and the Profiles page chooses what they and the other buttons do in
+each of its three profiles. Only one can be connected at a time for this. Before the first change, Fettle keeps a copy of all its profiles in the same folder.
+The messages come from [xbelite2-configurator](https://github.com/jamesboehmer/xbelite2-configurator) (MIT license) and are described in
+[docs](docs/xbox-elite-series-2.md). Reading and writing were tried on a real one.
 
 ## Going online
 
@@ -36,7 +51,7 @@ nothing about you or your controllers. It refuses a download that isn't signed w
 
 ## Calibration
 
-The Calibrate page is the only part that changes a controller. A new center is first a trial, which is lost
+The Calibrate page is the only part that changes how the sticks are measured. A new center is first a trial, which is lost
 when the controller restarts. Before every trial the numbers in the controller are written to
 `calibrations.json`, next to the settings. In a DualSense, the oldest of them can be put back later, also as a trial
 first. In a DualShock 4 saving is permanent: no known command writes them back. A DualSense with software from 2020 or 2021 is refused, because calibrating isn't reliable there.
@@ -61,6 +76,12 @@ felt, or a controller on Bluetooth may need that warning. Otherwise it closes co
 
 Starting with Windows is off by default. It runs `Fettle.exe --quiet`, which shows only the icon by the clock,
 or closes again if nothing is kept and the warning is off.
+
+## The 3D controllers
+
+Each controller is shown as a 3D model that can be turned around: DualShock 4, DualSense, Xbox, Xbox Elite, Switch Pro, 8BitDo, and one
+for all others. Without 3D graphics on the PC, a drawing takes its place. The models were made by others and shared under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Who made them and what was changed is in [CREDITS.md](public/models/CREDITS.md).
 
 ## Working on it
 
@@ -108,6 +129,8 @@ cargo test real_dualsense_moves -- --ignored --nocapture
 - `src-tauri/src/store.rs`, `log.rs`: settings, past checkups, calibrations, profiles and log
 - `src-tauri/src/backup.rs`: one file with all of that. Restoring never removes a calibration record.
   `problem.rs`: what goes along with a problem report. `updates.rs`, `src/lib/useUpdates.ts`: new versions
+- `src/lib/models.ts`: which 3D model a controller gets. `src/lib/stage.ts`: drawing and moving it.
+  `scripts/models.mjs`: making `public/models` from the makers' files
 - `src/styles/tokens.css`: every color. `src/lib/strings.ts`: every phrase, in three languages
 
 The version number lives in `package.json`.
@@ -120,3 +143,4 @@ turns that into the release. Without patch notes it fails. How to release is in 
 ## License
 
 [GPL-3.0](LICENSE). You can use, change and share Fettle. If you share a changed version, share its code under the same license.
+The 3D models have [their own license](public/models/CREDITS.md), and so do the [libraries inside](THIRD-PARTY.txt).

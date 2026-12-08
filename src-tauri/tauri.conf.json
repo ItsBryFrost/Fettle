@@ -27,7 +27,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {
@@ -35,6 +35,7 @@
     "createUpdaterArtifacts": true,
     "homepage": "https://github.com/ItsBryFrost/Fettle",
     "targets": ["nsis"],
+    "resources": { "../LICENSE": "LICENSE.txt", "../THIRD-PARTY.txt": "THIRD-PARTY.txt", "../public/models/CREDITS.md": "3D-MODELS.txt" },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "publisher": "Rubber Duck Studio",
     "copyright": "© 2026 Rubber Duck Studio",

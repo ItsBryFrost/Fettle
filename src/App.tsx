@@ -4,6 +4,7 @@ import { Question } from "./components/Question.tsx";
 import { UpdateCard } from "./components/UpdateCard.tsx";
 import { WindowControls } from "./components/WindowControls.tsx";
 import { answerClosing, inApp, loadSettings, logError, onClosing, onControllers, onHidden, preview, saveSettings, uiReady, type Settings } from "./lib/api.ts";
+import { ELITE } from "./lib/elite.ts";
 import { setLanguage, systemLanguage, t, useLanguage, type Lang } from "./lib/i18n.ts";
 import { forgetOthers } from "./lib/light.ts";
 import type { Controller } from "./lib/pad.ts";
@@ -13,9 +14,10 @@ import { BenchView } from "./views/BenchView.tsx";
 import { CalibrateView } from "./views/CalibrateView.tsx";
 import { CheckupView } from "./views/CheckupView.tsx";
 import { LightsView } from "./views/LightsView.tsx";
+import { ProfilesView } from "./views/ProfilesView.tsx";
 import { SettingsView } from "./views/SettingsView.tsx";
 
-const PAGES = ["bench", "checkup", "calibrate", "lights", "settings"] as const;
+const PAGES = ["bench", "checkup", "calibrate", "lights", "profiles", "settings"] as const;
 type Page = (typeof PAGES)[number];
 
 const windowsIsLight = window.matchMedia("(prefers-color-scheme: light)");
@@ -115,10 +117,13 @@ export default function App() {
     if (page !== "settings") setNotes(false);
   }, [page]);
 
+  // Only these have profiles inside.
+  const hasProfiles = page === "profiles" || (controllers ?? []).some((c) => c.family === "eightbitdo" || c.name?.startsWith("8BitDo") || c.name === ELITE);
   const turnPage = useCallback((by: number) => {
-    setPage((p) => PAGES[(PAGES.indexOf(p) + by + PAGES.length) % PAGES.length]);
+    const pages = PAGES.filter((p) => p !== "profiles" || hasProfiles);
+    setPage((p) => pages[(pages.indexOf(p) + by + pages.length) % pages.length]);
     nav.current?.focus();
-  }, []);
+  }, [hasProfiles]);
 
   // Ctrl+Tab turns pages from anywhere. In the menu, Tab does too, Enter goes into the page, Esc comes back.
   const onKeyDown = (e: KeyboardEvent) => {
@@ -147,7 +152,7 @@ export default function App() {
         </svg>
         <span className="wordmark" data-tauri-drag-region>Fettle</span>
         <nav ref={nav} tabIndex={0} aria-label={t("nav.label")}>
-          {PAGES.map((p) => (
+          {PAGES.filter((p) => p !== "profiles" || hasProfiles).map((p) => (
             <button key={p} tabIndex={-1} aria-current={p === page ? "page" : undefined} onClick={() => setPage(p)}>
               {t(`nav.${p}`)}
             </button>
@@ -161,6 +166,7 @@ export default function App() {
         {page === "checkup" && <CheckupView {...choice} onCalibrate={() => setPage("calibrate")} />}
         {page === "calibrate" && <CalibrateView {...choice} onCheckup={() => setPage("checkup")} />}
         {page === "lights" && <LightsView {...choice} warns={settings.warnBattery} />}
+        {page === "profiles" && <ProfilesView {...choice} />}
         {page === "settings" && <SettingsView settings={settings} onChange={change} updates={updates} notes={notes} onNotes={setNotes} />}
       </main>
       {closing && <ClosingQuestion onAnswer={answer} />}

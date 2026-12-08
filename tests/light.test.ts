@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COLORS, NOTHING, forgetOthers, fromHex, nameOfColor, newestOnly, remember, remembered, toHex } from "../src/lib/light.ts";
+import { COLORS, NOTHING, forgetOthers, fromHex, nameOfColor, newestOnly, remember, remembered, toHex, withColors, type Ring } from "../src/lib/light.ts";
 
 test("colors survive the trip through the color picker", () => {
   for (const color of Object.values(COLORS)) assert.deepEqual(fromHex(toHex(color)), [...color]);
@@ -30,4 +30,14 @@ test("while one is being sent only the newest waits, and it always arrives", asy
   send(9);
   await new Promise((r) => setTimeout(r, 20));
   assert.deepEqual(errors, [9]);
+});
+
+test("new ring colors replace only those of the same effect", () => {
+  const ring: Ring = { effect: "own", profile: { index: 1, name: "A", colors: [
+    { effect: "tracing", color: [1, 1, 1], background: [0, 0, 0] },
+    { effect: "own", colors: [[2, 2, 2]] },
+  ] } };
+  const next = withColors(ring, { effect: "own", colors: [[3, 3, 3]] });
+  assert.deepEqual(next.profile?.colors, [ring.profile?.colors[0], { effect: "own", colors: [[3, 3, 3]] }]);
+  assert.deepEqual(withColors({ effect: "off", profile: null }, { effect: "own", colors: [] }), { effect: "off", profile: null });
 });

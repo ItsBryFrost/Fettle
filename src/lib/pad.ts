@@ -8,6 +8,8 @@ export type Controller = {
   unit: string;
   family: Family;
   name: string | null;
+  /** `false`: a brand Fettle doesn't know, maybe in Xbox mode. */
+  known: boolean;
   connection: "cable" | "bluetooth" | "wireless";
   status: "live" | "recognized" | "blocked";
   /** Fettle can make it rumble. */
@@ -49,6 +51,11 @@ export const B = {
   home: 1 << 14,
   touchpad: 1 << 15,
   mute: 1 << 16,
+  // On the back of an Xbox Elite Series 2. Left and right are the player's.
+  paddleUpperRight: 1 << 17,
+  paddleLowerRight: 1 << 18,
+  paddleUpperLeft: 1 << 19,
+  paddleLowerLeft: 1 << 20,
 } as const;
 
 /** How far a stick has reached in each direction, as slices of a circle. */
