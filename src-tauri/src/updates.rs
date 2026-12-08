@@ -12,7 +12,7 @@ use std::{
     sync::Mutex,
     time::Duration,
 };
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 use tauri_plugin_window_state::AppHandleExt;
 
@@ -51,6 +51,9 @@ fn offline(e: &Error) -> bool {
 
 #[tauri::command]
 pub async fn check_update(app: AppHandle, found: State<'_, Found>) -> Result<Option<NewVersion>, String> {
+    if crate::PULSE {
+        return Ok(None); // it would be the normal Fettle
+    }
     let update = newest(&app).await.map_err(|e| {
         if offline(&e) {
             return t!(
@@ -85,6 +88,9 @@ fn not_now(app: &AppHandle) -> Result<(), String> {
 /// Download the newest version, check its signature and start its installer, which closes and reopens Fettle.
 #[tauri::command]
 pub async fn install_update(app: AppHandle, found: State<'_, Found>) -> Result<(), String> {
+    if crate::PULSE {
+        return Err("Fettle Pulse has no updates".into());
+    }
     not_now(&app)?;
     // Another one may have come out since the last check.
     let newest = newest(&app).await.ok().flatten();
@@ -111,7 +117,7 @@ pub async fn install_update(app: AppHandle, found: State<'_, Found>) -> Result<(
     // This also checks the signature.
     let installer = update.download(progress, || {}).await.map_err(|e| failed(e.to_string()))?;
     not_now(&app)?;
-    let dir = app.path().app_data_dir().map_err(|e| failed(e.to_string()))?;
+    let dir = crate::place::data(&app).map_err(|e| failed(e.to_string()))?;
     log::write(&format!("updating to {}", update.version));
     if let Err(e) = fs::write(note(&dir), &update.version) {
         log::write(&format!("couldn't note the update: {e}"));

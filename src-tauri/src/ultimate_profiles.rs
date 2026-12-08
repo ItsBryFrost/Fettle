@@ -663,7 +663,7 @@ fn write(app: &AppHandle, id: &str, slot: usize, profile: Option<&Profile>) -> R
     if slot > 2 {
         return Err(gone());
     }
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let dir = crate::place::data(&app).map_err(|e| e.to_string())?;
     let before = with_controller(app, id, |wire, copied| replace(wire, slot, profile, |wire, all| save_copy(&dir, wire, all, copied)))?;
     Ok(Spot::Slot { id: id.into(), slot, before, after: profile.cloned() })
 }
@@ -820,7 +820,7 @@ const COPIES_SHOWN: usize = 20;
 #[tauri::command]
 pub async fn pad_copies(app: AppHandle) -> Result<Vec<PastCopy>, String> {
     away(move || {
-        let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        let dir = crate::place::data(&app).map_err(|e| e.to_string())?;
         let files = fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten();
         let mut all: Vec<u64> = files
             .filter_map(|f| f.file_name().to_str()?.strip_prefix("8bitdo-before-")?.strip_suffix(".bin")?.parse().ok())
@@ -839,7 +839,7 @@ pub async fn pad_copies(app: AppHandle) -> Result<Vec<PastCopy>, String> {
 #[tauri::command]
 pub async fn bring_back_pad_profile(app: AppHandle, at: u64, slot: usize) -> Result<(), String> {
     away(move || {
-        let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        let dir = crate::place::data(&app).map_err(|e| e.to_string())?;
         let copy = fs::read(dir.join(copy_name(at))).map_err(|_| gone())?;
         let profile = if slot < 3 { from_copy(&copy, slot) } else { None };
         save(&app, "", None, &profile.ok_or_else(gone)?, What::Add)

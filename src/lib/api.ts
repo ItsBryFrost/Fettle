@@ -1,4 +1,3 @@
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { grade, type PastCheckup, type Result } from "./checkup.ts";
 import { USUAL, type EliteProfiles } from "./elite.ts";
@@ -7,11 +6,12 @@ import { FOREVER, finished, noMacros, nothing, type Macros } from "./macros.ts";
 import type { Release } from "./notes.ts";
 import { asNew, pretendProfiles, type Details, type PadProfiles, type PastCopy, type Place } from "./padProfiles.ts";
 import { B, SLICES, type Controller, type Family, type Frame, type Point } from "./pad.ts";
+import { invoke } from "./recorder.ts";
 
 /**
  * The screen also opens in a plain browser, with a pretend controller, to check its looks:
  * http://localhost:1430/?demo=ds4&theme=light&lang=pt&page=settings
- * `demo` is a family, `elite`, `none`, `blocked`, `recognized` or `two`, and `bluetooth` changes a DualSense. On `page=checkup`, `view=run&step=roll`
+ * `demo` is a family, `elite`, `ultimatec`, `none`, `blocked`, `recognized` or `two`, and `bluetooth` changes a DualSense. On `page=checkup`, `view=run&step=roll`
  * opens a test, and `view=result&past=2` a result with that many checkups. On `page=calibrate`, the
  * pretend controller drifts and pushes its own sticks. `found` is the answer to the first check,
  * `original` offers to put the original back, `fail` a
@@ -294,6 +294,7 @@ function demoControllers(): Controller[] {
     case "xbox": return [make("xbox", "Xbox Series X|S")];
     case "switch": return [make("switch", "Switch Pro Controller", { connection: "bluetooth" })];
     case "eightbitdo": return [make("eightbitdo", "8BitDo Ultimate 2", { connection: "wireless" })];
+    case "ultimatec": return [make("eightbitdo", "8BitDo Ultimate C for Xbox", { id: "ultimatec" })];
     default: return [make("ds4", "DualShock 4")];
   }
 }

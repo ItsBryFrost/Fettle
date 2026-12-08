@@ -281,6 +281,21 @@ impl Bench {
         frame
     }
 
+    /// The device behind it. `Some(None)`: it's here, but only as one of Windows' Xbox controllers.
+    #[cfg(feature = "pulse")]
+    pub fn device(&self, id: &str) -> Option<Option<HidInfo>> {
+        lock(&self.pads).iter().find(|p| p.info.id == id).map(|p| p.device.clone())
+    }
+
+    /// How often the one on the screen reports, where that's known.
+    #[cfg(feature = "pulse")]
+    pub fn watched_rate(&self) -> Option<u32> {
+        let watched = lock(&self.watched).clone()?;
+        let live = lock(&self.pads).iter().find(|p| p.info.id == watched)?.live.clone();
+        let rate = lock(&live).frame.rate;
+        rate
+    }
+
     /// Look for controllers that came or went. Returns whether the list changed.
     fn scan(&self, known: &mut HashMap<String, HidInfo>) -> bool {
         let present: HashSet<String> = hid::paths().into_iter().collect();
@@ -342,9 +357,19 @@ impl Bench {
         let after: Vec<Controller> = pads.iter().map(|p| p.info.clone()).collect();
         for c in after.iter().filter(|c| !before.contains(c)) {
             log::write(&format!("controller: {:?} {:?} {:?} {:?}", c.family, c.name, c.connection, c.status));
+            #[cfg(feature = "pulse")]
+            {
+                let numbers = pads.iter().find(|p| p.info.id == c.id).and_then(|p| match p.motors {
+                    Some(Motors::Xbox(slot)) => xinput::numbers(slot),
+                    _ => p.device.as_ref().map(|d| (d.vid, d.pid)),
+                });
+                crate::pulse::controller(c, numbers, &known.values().filter(|i| i.gamepad).collect::<Vec<_>>());
+            }
         }
         for c in before.iter().filter(|c| !after.contains(c)) {
             log::write(&format!("controller left: {:?} {:?}", c.family, c.name));
+            #[cfg(feature = "pulse")]
+            crate::pulse::note("left", crate::pulse::Level::Info, serde_json::json!({ "controller": c }));
         }
         before != after
     }
@@ -356,10 +381,12 @@ fn name_xbox(pads: &mut [Pad], id: &str, known: &HashMap<String, HidInfo>) {
         i.gamepad && i.xinput && i.pid == identify::ANY_XBOX && !pads.iter().any(|p| p.device.as_ref() == Some(*i))
     });
     let Some(device) = left.next() else { return };
-    let Some(pid) = device.real_pid.filter(|_| left.all(|i| i.real_pid == device.real_pid)) else { return };
+    let Some((vid, pid)) = device.real.filter(|_| left.all(|i| i.real == device.real)) else { return };
     if let Some(pad) = pads.iter_mut().find(|p| p.info.id == id && p.device.is_none()) {
-        pad.info.name = identify::identify(identify::MICROSOFT, pid).name;
-        pad.info.unit = xinput_unit(identify::MICROSOFT, pid);
+        let model = identify::identify(vid, pid);
+        pad.info.family = model.family;
+        pad.info.name = model.name;
+        pad.info.unit = xinput_unit(vid, pid);
         // It's right behind the USB port. Windows says it's on its battery.
         pad.info.connection = Connection::Cable;
         pad.device = Some(device.clone());
@@ -368,7 +395,7 @@ fn name_xbox(pads: &mut [Pad], id: &str, known: &HashMap<String, HidInfo>) {
 
 /// With two of them, there's no telling whose paddles are pressed.
 fn find_paddles(pads: &[Pad]) {
-    let is_elite = |p: &Pad| p.device.as_ref().is_some_and(|d| d.xinput && d.real_pid == Some(elite::PID));
+    let is_elite = |p: &Pad| p.device.as_ref().is_some_and(|d| d.xinput && d.real == Some((identify::MICROSOFT, elite::PID)));
     let count = pads.iter().filter(|p| is_elite(p)).count();
     if count > 0 {
         elite::listen();
@@ -633,6 +660,8 @@ pub fn start(app: &AppHandle) {
                 continue;
             }
             if let Some(frame) = handle.state::<Bench>().frame() {
+                #[cfg(feature = "pulse")]
+                crate::pulse::input(&frame);
                 let _ = handle.emit("frame", frame);
             }
             thread::sleep(Duration::from_millis(15));
@@ -678,7 +707,7 @@ mod tests {
 
     #[test]
     fn names_xbox_controllers_only_when_sure() {
-        let device = |path: &str, pid| HidInfo {
+        let device = |path: &str, vid, pid| HidInfo {
             path: path.into(),
             vid: identify::MICROSOFT,
             pid: identify::ANY_XBOX,
@@ -689,11 +718,11 @@ mod tests {
             bluetooth: false,
             xinput: true,
             receiver: false,
-            real_pid: Some(pid),
+            real: Some((vid, pid)),
         };
         let pad = |id: &str| Pad::new(id.into(), String::new(), Family::Xbox, None, Connection::Wireless, Status::Live);
-        let elite = device("a", 0x0b00);
-        let mut known = HashMap::from([("a".into(), elite.clone()), ("b".into(), device("b", 0x0b12))]);
+        let elite = device("a", identify::MICROSOFT, 0x0b00);
+        let mut known = HashMap::from([("a".into(), elite.clone()), ("b".into(), device("b", identify::MICROSOFT, 0x0b12))]);
         let mut pads = vec![pad("1"), pad("2")];
         name_xbox(&mut pads, "1", &known);
         assert_eq!(pads[0].info.name, None, "it could be either");
@@ -705,6 +734,11 @@ mod tests {
         name_xbox(&mut pads, "1", &known);
         name_xbox(&mut pads, "2", &known);
         assert_eq!(pads.iter().map(|p| p.info.name).collect::<Vec<_>>(), [Some("Xbox Elite Series 2"), Some("Xbox Series X|S")]);
+
+        let known = HashMap::from([("c".into(), device("c", identify::EIGHT_BIT_DO, identify::ULTIMATE_C_XBOX))]);
+        let mut pads = vec![pad("1")];
+        name_xbox(&mut pads, "1", &known);
+        assert_eq!((pads[0].info.family, pads[0].info.name), (Family::EightBitDo, Some("8BitDo Ultimate C for Xbox")));
     }
 
     /// Which reports a Switch controller sends, without asking it anything: 30 is full, 3f is short. Nintendo's

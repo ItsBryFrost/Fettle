@@ -1,6 +1,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Question } from "./components/Question.tsx";
+import { PulseMark } from "./components/PulseMark.tsx";
+import { RecordingStrip } from "./components/RecordingStrip.tsx";
 import { UpdateCard } from "./components/UpdateCard.tsx";
 import { WindowControls } from "./components/WindowControls.tsx";
 import { answerClosing, inApp, loadSettings, logError, onClosing, onControllers, onHidden, preview, saveSettings, uiReady, type Settings } from "./lib/api.ts";
@@ -8,22 +10,30 @@ import { ELITE } from "./lib/elite.ts";
 import { setLanguage, systemLanguage, t, useLanguage, type Lang } from "./lib/i18n.ts";
 import { forgetOthers } from "./lib/light.ts";
 import type { Controller } from "./lib/pad.ts";
+import { usePulse } from "./lib/pulse.ts";
+import { note, PULSE } from "./lib/recorder.ts";
 import { useToast } from "./lib/toasts.tsx";
 import { useUpdates } from "./lib/useUpdates.ts";
+import { AgreementView } from "./views/AgreementView.tsx";
 import { BenchView } from "./views/BenchView.tsx";
 import { CalibrateView } from "./views/CalibrateView.tsx";
 import { CheckupView } from "./views/CheckupView.tsx";
+import { LabView } from "./views/LabView.tsx";
 import { LightsView } from "./views/LightsView.tsx";
 import { ProfilesView } from "./views/ProfilesView.tsx";
 import { SettingsView } from "./views/SettingsView.tsx";
+import { TeachView } from "./views/TeachView.tsx";
 
-const PAGES = ["bench", "checkup", "calibrate", "lights", "profiles", "settings"] as const;
-type Page = (typeof PAGES)[number];
+const ALL_PAGES = ["lab", "bench", "checkup", "calibrate", "lights", "profiles", "settings"] as const;
+const PAGES = ALL_PAGES.filter((p) => PULSE || p !== "lab");
+/** "teach" is opened from the Lab. */
+type Page = (typeof PAGES)[number] | "teach";
 
 const windowsIsLight = window.matchMedia("(prefers-color-scheme: light)");
 
 function applyTheme(theme: Settings["theme"]) {
-  const light = theme === "system" ? windowsIsLight.matches : theme === "light";
+  // Fettle Pulse has only one look.
+  const light = PULSE ? false : theme === "system" ? windowsIsLight.matches : theme === "light";
   document.documentElement.dataset.theme = light ? "light" : "dark";
   if (inApp) {
     // What shows for a moment at the edges while the window is being resized.
@@ -38,12 +48,15 @@ export default function App() {
   useLanguage();
   const toast = useToast();
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [page, setPage] = useState<Page>((preview.get("page") as Page | null) ?? "bench");
+  const [page, setPage] = useState<Page>((preview.get("page") as Page | null) ?? PAGES[0]);
   const [controllers, setControllers] = useState<Controller[] | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [notes, setNotes] = useState(preview.get("view") === "notes");
   const updates = useUpdates();
+  // Never changes while it runs.
+  const pulse = PULSE ? usePulse() : null;
+  const [review, setReview] = useState(preview.get("review"));
   const nav = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
 
@@ -82,7 +95,7 @@ export default function App() {
   }, [toast]);
 
   // Show the window once there's something in it.
-  const ready = settings !== null;
+  const ready = settings !== null && (!pulse || pulse.state !== null);
   useEffect(() => {
     if (ready) uiReady().catch((e) => logError(String(e)));
   }, [ready]);
@@ -112,6 +125,15 @@ export default function App() {
     void saveSettings(next).catch((e) => logError(String(e))).then(done);
   };
 
+  const agreed = pulse?.state?.agreed;
+  useEffect(() => {
+    if (agreed) note("page", { page });
+  }, [page, agreed]);
+  const showRecording = (name: string | null) => {
+    setReview(name);
+    setPage("lab");
+  };
+
   // Coming back to Settings later shows Settings.
   useEffect(() => {
     if (page !== "settings") setNotes(false);
@@ -121,7 +143,7 @@ export default function App() {
   const hasProfiles = page === "profiles" || (controllers ?? []).some((c) => c.family === "eightbitdo" || c.name?.startsWith("8BitDo") || c.name === ELITE);
   const turnPage = useCallback((by: number) => {
     const pages = PAGES.filter((p) => p !== "profiles" || hasProfiles);
-    setPage((p) => pages[(pages.indexOf(p) + by + pages.length) % pages.length]);
+    setPage((p) => pages[(pages.indexOf(p === "teach" ? "lab" : p) + by + pages.length) % pages.length]);
     nav.current?.focus();
   }, [hasProfiles]);
 
@@ -140,34 +162,56 @@ export default function App() {
     }
   };
 
-  if (!settings) return null;
+  if (!settings || !ready) return null;
+  const asking = pulse && !agreed;
   const choice = { controllers, chosen, onChoose: setChosen };
   return (
     <div className="app" onKeyDown={onKeyDown}>
       <header className="top" data-tauri-drag-region>
-        <svg className="mark" viewBox="0 0 24 24" aria-hidden>
-          <circle className="mark-ring" cx="12" cy="12" r="8.5" />
-          <path className="mark-ring" d="M12 1v5M12 18v5M1 12h5M18 12h5" />
-          <circle className="mark-stick" cx="12" cy="12" r="4.5" />
-        </svg>
-        <span className="wordmark" data-tauri-drag-region>Fettle</span>
-        <nav ref={nav} tabIndex={0} aria-label={t("nav.label")}>
-          {PAGES.filter((p) => p !== "profiles" || hasProfiles).map((p) => (
-            <button key={p} tabIndex={-1} aria-current={p === page ? "page" : undefined} onClick={() => setPage(p)}>
+        {PULSE ? <PulseMark /> : (
+          <svg className="mark" viewBox="0 0 24 24" aria-hidden>
+            <circle className="mark-ring" cx="12" cy="12" r="8.5" />
+            <path className="mark-ring" d="M12 1v5M12 18v5M1 12h5M18 12h5" />
+            <circle className="mark-stick" cx="12" cy="12" r="4.5" />
+          </svg>
+        )}
+        <span className="wordmark" data-tauri-drag-region>Fettle{PULSE && <b data-tauri-drag-region> Pulse</b>}</span>
+        <nav ref={nav} tabIndex={asking ? -1 : 0} aria-label={t("nav.label")}>
+          {!asking && PAGES.filter((p) => p !== "profiles" || hasProfiles).map((p) => (
+            <button
+              key={p}
+              tabIndex={-1}
+              aria-current={p === page || (p === "lab" && page === "teach") ? "page" : undefined}
+              onClick={() => {
+                setReview(null);
+                setPage(p);
+              }}
+            >
               {t(`nav.${p}`)}
             </button>
           ))}
         </nav>
         <WindowControls />
       </header>
-      <UpdateCard updates={updates} />
+      {PULSE ? pulse && !asking && <RecordingStrip pulse={pulse} page={page} onEnded={showRecording} /> : <UpdateCard updates={updates} />}
       <main ref={main} tabIndex={-1}>
+        {asking ? <AgreementView onAgree={pulse.agree} onLanguage={(language) => change({ ...settings, language })} /> : <>
         {page === "bench" && <BenchView {...choice} onCheckup={() => setPage("checkup")} />}
         {page === "checkup" && <CheckupView {...choice} onCalibrate={() => setPage("calibrate")} />}
         {page === "calibrate" && <CalibrateView {...choice} onCheckup={() => setPage("checkup")} />}
         {page === "lights" && <LightsView {...choice} warns={settings.warnBattery} />}
         {page === "profiles" && <ProfilesView {...choice} />}
         {page === "settings" && <SettingsView settings={settings} onChange={change} updates={updates} notes={notes} onNotes={setNotes} />}
+        {PULSE && pulse && page === "lab" && <LabView {...choice} pulse={pulse} review={review} onReview={setReview} onTeach={() => setPage("teach")} />}
+        {PULSE && pulse && page === "teach" && (
+          <TeachView
+            controllers={controllers}
+            pulse={pulse}
+            onBack={() => setPage("lab")}
+            onEnd={() => void pulse.end().then(showRecording, (e) => toast({ text: String(e), tone: "error" }))}
+          />
+        )}
+        </>}
       </main>
       {closing && <ClosingQuestion onAnswer={answer} />}
     </div>

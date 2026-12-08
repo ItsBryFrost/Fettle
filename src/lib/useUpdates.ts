@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { checkUpdate, inApp, installUpdate, preview, type NewVersion } from "./api.ts";
+import { PULSE } from "./recorder.ts";
 import { useToast } from "./toasts.tsx";
 
 const FIRST_CHECK = 5_000;
@@ -41,7 +42,7 @@ export function useUpdates() {
 
   useEffect(() => {
     if (!inApp && preview.has("update")) void look(false);
-    if (!inApp || import.meta.env.DEV) return;
+    if (!inApp || PULSE || import.meta.env.DEV) return;
     const first = window.setTimeout(() => look(false), FIRST_CHECK);
     const every = window.setInterval(() => look(false), CHECK_EVERY);
     const back = () => {

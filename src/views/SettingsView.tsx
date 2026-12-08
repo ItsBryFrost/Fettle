@@ -6,6 +6,7 @@ import { StartWithWindows } from "../components/StartWithWindows.tsx";
 import { openLogFolder, preview, tryWarning, type OnClose, type Settings, type Theme } from "../lib/api.ts";
 import { getLanguage, t } from "../lib/i18n.ts";
 import { MODELS } from "../lib/models.ts";
+import { PULSE } from "../lib/recorder.ts";
 import { useToast } from "../lib/toasts.tsx";
 import type { Updates } from "../lib/useUpdates.ts";
 import { PatchNotesView } from "./PatchNotesView.tsx";
@@ -25,7 +26,7 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
     <div className="settings">
       <h1>{t("nav.settings")}</h1>
 
-      <section>
+      {!PULSE && <section>
         <h2>{t("set.appearance")}</h2>
         <div className="choices" role="radiogroup" aria-label={t("set.appearance")}>
           {THEMES.map((theme) => (
@@ -34,7 +35,7 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
             </button>
           ))}
         </div>
-      </section>
+      </section>}
 
       <section>
         <h2>{t("set.language")}</h2>
@@ -56,15 +57,15 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
         </div>
       </section>
 
-      <section>
+      {!PULSE && <section>
         <h2>{t("set.start")}</h2>
         <div>
           <StartWithWindows />
           <p>{t("set.startText")}</p>
         </div>
-      </section>
+      </section>}
 
-      <section>
+      {!PULSE && <section>
         <h2>{t("set.close")}</h2>
         <div>
           <p>{t("set.closeText")}</p>
@@ -76,7 +77,7 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       <section>
         <h2>{t("backup.title")}</h2>
@@ -86,10 +87,14 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
       <section>
         <h2>{t("set.problems")}</h2>
         <div>
-          <p>{t("set.problemsText")}</p>
-          <button className="btn" onClick={() => setReporting(true)}>{t("report.title")}</button>
+          {!PULSE && (
+            <>
+              <p>{t("set.problemsText")}</p>
+              <button className="btn" onClick={() => setReporting(true)}>{t("report.title")}</button>
+            </>
+          )}
           {reporting && <Report onClose={() => setReporting(false)} />}
-          <p className="apart">{t("set.logText")}</p>
+          <p className={PULSE ? undefined : "apart"}>{t("set.logText")}</p>
           <button className="btn" onClick={() => openLogFolder().catch((e) => toast({ text: String(e), tone: "error" }))}>
             {t("set.openLog")}
           </button>
@@ -99,16 +104,16 @@ export function SettingsView({ settings, onChange, updates, notes, onNotes }: Pr
       <section>
         <h2>{t("set.about")}</h2>
         <div>
-          <p>{t("set.version", { v: __APP_VERSION__ })}</p>
+          <p>{t(PULSE ? "set.pulseVersion" : "set.version", { v: __APP_VERSION__ })}</p>
           <div className="buttons">
-            <button className="btn" disabled={answer === "looking"} onClick={updates.check}>{t("update.check")}</button>
+            {!PULSE && <button className="btn" disabled={answer === "looking"} onClick={updates.check}>{t("update.check")}</button>}
             <button className="btn" autoFocus={returned} onClick={() => onNotes(true)}>{t("notes.title")}</button>
           </div>
           <p role="status" className="answer">
             {answer === "looking" ? t("update.looking") : answer === "newest" ? t("update.newest") : updates.offer ? t("update.ready", { v: updates.offer.version }) : answer?.error}
           </p>
           <p className="apart">{t("set.made")}</p>
-          <p>{t("set.privacy")}</p>
+          <p>{t(PULSE ? "set.pulsePrivacy" : "set.privacy")}</p>
           <p>{t("set.credits")}</p>
           <p className="apart">{t("set.models")}</p>
           <ul className="credits">

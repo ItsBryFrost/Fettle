@@ -347,7 +347,7 @@ pub async fn elite_profiles(app: AppHandle, id: String) -> Option<All> {
 pub async fn set_elite_buttons(app: AppHandle, id: String, profile: u8, buttons: Buttons) -> Result<(), String> {
     let work = move || {
         let mut copied = lock(&TALKING);
-        let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        let dir = crate::place::data(&app).map_err(|e| e.to_string())?;
         let found = if app.state::<Bench>().only_elite(&id) { connect() } else { Err("no such controller".into()) };
         found.and_then(|mut wire| set_buttons(&mut wire, profile, &buttons, |all| save_copy(&dir, all, &mut copied)))
     };

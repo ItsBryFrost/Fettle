@@ -10,6 +10,10 @@ edition = "2024"
 name = "fettle_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# Fettle Pulse, the portable edition for testers, with a recorder. See `npm run pulse:build`.
+pulse = ["dep:flate2"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -22,6 +26,7 @@ tauri-plugin-window-state = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-updater = "2"
+flate2 = { version = "1", optional = true }
 
 [target."cfg(windows)".dependencies]
 windows = { version = "0.62", features = [
@@ -34,6 +39,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Com_StructuredStorage",
   "Win32_System_IO",
   "Win32_System_LibraryLoader",
+  "Win32_System_ProcessStatus",
   "Win32_System_Registry",
   "Win32_System_Threading",
   "Win32_System_SystemInformation",

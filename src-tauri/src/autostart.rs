@@ -89,6 +89,9 @@ pub fn starts_with_windows() -> bool {
 
 #[tauri::command]
 pub fn set_starts_with_windows(on: bool) -> Result<(), String> {
+    if crate::PULSE {
+        return Err(failed("not for Fettle Pulse")); // the entry belongs to the normal Fettle
+    }
     let command = if on { command() } else { None };
     if on && command.is_none() {
         return Err(failed("no path"));

@@ -60,9 +60,10 @@ pub fn close_requested(app: &AppHandle, api: &CloseRequestApi) {
     let closing = {
         let state = app.state::<Mutex<Store>>();
         let store = lock(&state);
-        let needed = store.profiles.need_fettle()
-            || app.state::<Haptics>().busy()
-            || (store.settings.warn_battery && app.state::<Bench>().any_on_battery());
+        let needed = !crate::PULSE
+            && (store.profiles.need_fettle()
+                || app.state::<Haptics>().busy()
+                || (store.settings.warn_battery && app.state::<Bench>().any_on_battery()));
         decide(needed, &store.settings.on_close, app.state::<Asked>().0.load(Ordering::Relaxed))
     };
     match closing {

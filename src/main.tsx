@@ -3,12 +3,17 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { logError, uiReady } from "./lib/api.ts";
 import { t } from "./lib/i18n.ts";
+import { recordScreen } from "./lib/recorder.ts";
 import { ToastProvider } from "./lib/toasts.tsx";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
 window.addEventListener("error", (e) => logError(`${e.message} ${e.error?.stack ?? ""}`));
 window.addEventListener("unhandledrejection", (e) => logError(`unhandled: ${e.reason?.stack ?? e.reason}`));
+
+// Fettle Pulse has its own look. Written out like this, the normal Fettle is built without it.
+if (import.meta.env.MODE === "pulse") await import("./styles/pulse.css");
+recordScreen();
 
 // Feel like a desktop app in release builds: no browser right-click menu.
 if (import.meta.env.PROD) document.addEventListener("contextmenu", (e) => e.preventDefault());

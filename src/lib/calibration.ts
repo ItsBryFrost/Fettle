@@ -1,4 +1,4 @@
-import { LIMITS, RELEASES, StickTest, offCenter, spread } from "./checkup.ts";
+import { LIMITS, RELEASES, StickTest, offCenter, spread, triggerMiss, type TriggerResult } from "./checkup.ts";
 import type { Frame, Point } from "./pad.ts";
 
 /** How far off center each stick was left lying, at worst, and whether it stops somewhere else each time. */
@@ -66,7 +66,47 @@ export const healthy = (s: Sticks) => Math.max(s.left, s.right) <= LIMITS.center
 /** Smaller than this could be chance. */
 const NOTICEABLE = 0.02;
 
-export function compare(before: Sticks, after: Sticks): "better" | "same" | "worse" {
-  if (SIDES.some((s) => after[s] > before[s] + NOTICEABLE && after[s] > LIMITS.center.fine)) return "worse";
+type Change = "better" | "same" | "worse";
+type Sides = { left: number; right: number };
+
+export const compare = (before: Sticks, after: Sticks) => change(before, after, LIMITS.center.fine);
+
+function change(before: Sides, after: Sides, fine: number): Change {
+  if (SIDES.some((s) => after[s] > before[s] + NOTICEABLE && after[s] > fine)) return "worse";
   return SIDES.some((s) => after[s] < before[s] - NOTICEABLE) ? "better" : "same";
 }
+
+// ---------- Controllers that calibrate themselves ----------
+
+/** As named in `src-tauri/src/identify.rs`. Its buttons start a calibration of its own, which Fettle can only explain and measure. */
+export const ULTIMATE_C = "8BitDo Ultimate C for Xbox";
+
+/** Where each trigger stays when let go, and the furthest it went. 0 to 1. */
+export type Pulled = { left: TriggerResult; right: TriggerResult };
+
+/** Watches both triggers until the user says they're done. A bad one may never reach the end. */
+export class Pulls {
+  private now: Sides = { left: 0, right: 0 };
+  peak: Sides = { left: 0, right: 0 };
+
+  watch({ l2, r2 }: Pick<Frame, "l2" | "r2">) {
+    this.now = { left: l2, right: r2 };
+    for (const side of SIDES) this.peak[side] = Math.max(this.peak[side], this.now[side]);
+  }
+
+  /** One was pulled, and neither is held now. One that sticks half way still counts as let go. */
+  get ready() {
+    return SIDES.some((s) => this.peak[s] > 0.2) && SIDES.every((s) => this.now[s] < FAR);
+  }
+
+  measured(): Pulled {
+    const one = (s: "left" | "right") => ({ rest: this.now[s], peak: this.peak[s] });
+    return { left: one("left"), right: one("right") };
+  }
+}
+
+const misses = (p: Pulled): Sides => ({ left: triggerMiss(p.left), right: triggerMiss(p.right) });
+
+export const fullPull = (p: Pulled) => SIDES.every((s) => misses(p)[s] <= LIMITS.trigger.fine);
+
+export const comparePulls = (before: Pulled, after: Pulled) => change(misses(before), misses(after), LIMITS.trigger.fine);

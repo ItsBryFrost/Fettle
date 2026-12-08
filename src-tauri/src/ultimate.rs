@@ -411,7 +411,7 @@ pub async fn set_ring_effect(app: AppHandle, id: String, effect: RingEffect) -> 
 #[tauri::command]
 pub async fn set_ring_colors(app: AppHandle, id: String, profile: u16, colors: RingColors) -> Result<(), String> {
     let work = move || {
-        let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        let dir = crate::place::data(&app).map_err(|e| e.to_string())?;
         change(&app, &id, |wire, copied| set_colors(wire, profile, &colors, |wire, before| save_copy(&dir, wire, before, copied)))
     };
     tauri::async_runtime::spawn_blocking(work).await.map_err(|e| e.to_string())?

@@ -45,6 +45,23 @@ pub fn read(slot: u32) -> Option<PadState> {
     (unsafe { XInputGetState(slot, &mut state) } == 0).then(|| convert(&state.Gamepad))
 }
 
+/// The same as bytes: a zero, then buttons, triggers and sticks.
+#[cfg(feature = "pulse")]
+pub fn raw(slot: u32) -> Option<[u8; 13]> {
+    let mut state = XINPUT_STATE::default();
+    if unsafe { XInputGetState(slot, &mut state) } != 0 {
+        return None;
+    }
+    let pad = state.Gamepad;
+    let mut out = [0; 13];
+    out[1..3].copy_from_slice(&pad.wButtons.0.to_le_bytes());
+    (out[3], out[4]) = (pad.bLeftTrigger, pad.bRightTrigger);
+    for (i, v) in [pad.sThumbLX, pad.sThumbLY, pad.sThumbRX, pad.sThumbRY].iter().enumerate() {
+        out[5 + i * 2..7 + i * 2].copy_from_slice(&v.to_le_bytes());
+    }
+    Some(out)
+}
+
 /// Until told otherwise. The heavy motor is on the left.
 pub fn rumble(slot: u32, left: u8, right: u8) -> Result<(), String> {
     let speed = |v: u8| u16::from(v) * 257;

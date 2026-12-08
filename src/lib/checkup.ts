@@ -295,6 +295,9 @@ export type Grade = { score: number; level: Level; findings: Finding[] };
 /** Furthest from the center it was ever left lying. */
 export const offCenter = (s: StickResult) => Math.max(size(s.rest), ...s.settled.map(size));
 
+/** How much is missing at either end: let go, or pulled all the way. */
+export const triggerMiss = (t: TriggerResult) => Math.max(t.rest, 1 - t.peak);
+
 /** The weakest eighth of the circle: how far it falls short of the edge there. */
 function shortfall(reach: Reach): number | null {
   if (!reach.some(Boolean)) return null;
@@ -336,7 +339,7 @@ export function grade(r: Result): Grade {
       judge("reach", side, shortfall(s.reach)),
     );
     const t = side === "left" ? r.l2 : r.r2;
-    findings.push(judge("trigger", side, Math.max(t.rest, 1 - t.peak)));
+    findings.push(judge("trigger", side, triggerMiss(t)));
   }
   const buttons = (kind: "buttons" | "stuck", bits: number, each: number): Finding => ({
     kind,

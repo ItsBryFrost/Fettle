@@ -24,13 +24,15 @@ pub const SONY: u16 = 0x054c;
 /// The normal one, not the Edge.
 pub const DUALSENSE: u16 = 0x0ce6;
 pub const MICROSOFT: u16 = 0x045e;
-/// Windows gives newer Xbox controllers this number on a cable. `HidInfo::real_pid` has their own.
+/// Windows gives newer Xbox controllers this number on a cable. `HidInfo::real` has their own.
 pub const ANY_XBOX: u16 = 0x02ff;
 pub const NINTENDO: u16 = 0x057e;
 pub const EIGHT_BIT_DO: u16 = 0x2dc8;
 /// The 8BitDo Ultimate 2 outside Xbox mode, with its switch on D and on BT.
 pub const ULTIMATE_2: u16 = 0x6011;
 pub const ULTIMATE_2_AIR: u16 = 0x6012;
+/// The Ultimate C Wired Controller for Xbox.
+pub const ULTIMATE_C_XBOX: u16 = 0x2027;
 pub const SWITCH_PRO: u16 = 0x2009;
 /// 8BitDo controllers can pretend to be a Switch Pro Controller. Their Bluetooth address still starts like this.
 pub const EIGHT_BIT_DO_ADDRESS: u64 = 0xe417d8;
@@ -60,6 +62,8 @@ pub fn identify(vid: u16, pid: u16) -> Model {
         (EIGHT_BIT_DO, 0x6009) => (EightBitDo, Some("8BitDo Pro 3")),
         (EIGHT_BIT_DO, 0x310a | 0x301b..=0x301d) => (EightBitDo, Some("8BitDo Ultimate 2C")),
         (EIGHT_BIT_DO, 0x310b | ULTIMATE_2 | ULTIMATE_2_AIR) => (EightBitDo, Some("8BitDo Ultimate 2")),
+        // `src/lib/calibration.ts` knows it by this name.
+        (EIGHT_BIT_DO, ULTIMATE_C_XBOX) => (EightBitDo, Some("8BitDo Ultimate C for Xbox")),
         (EIGHT_BIT_DO, _) => (EightBitDo, Some("8BitDo")),
         _ => (Other, None),
     };

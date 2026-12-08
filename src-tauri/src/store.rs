@@ -312,6 +312,8 @@ impl Store {
             )
         })?;
         self.calibrations = next;
+        #[cfg(feature = "pulse")]
+        crate::pulse::note("calibration", crate::pulse::Level::Info, serde_json::json!(self.calibrations.calibrations.last()));
         Ok(())
     }
 

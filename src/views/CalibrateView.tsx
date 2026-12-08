@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Meter } from "../components/Meter.tsx";
+import { OwnCalibration } from "../components/OwnCalibration.tsx";
 import { Question } from "../components/Question.tsx";
 import { Scene } from "../components/Scene.tsx";
 import { NotLive, WithController, type ControllerChoice } from "../components/WithController.tsx";
 import { calibration, onFrame, preview, watch } from "../lib/api.ts";
-import { Pushes, compare, healthy, letGo, type Sticks } from "../lib/calibration.ts";
+import { Pushes, ULTIMATE_C, compare, healthy, letGo, type Sticks } from "../lib/calibration.ts";
 import { RELEASES } from "../lib/checkup.ts";
 import { day, percent } from "../lib/format.ts";
 import { t } from "../lib/i18n.ts";
@@ -15,9 +16,14 @@ import { useToast } from "../lib/toasts.tsx";
 const possible = (c: Controller) => c.family === "ds4" || (c.family === "dualsense" && c.name === "DualSense");
 const wired = (c: Controller) => possible(c) && c.connection === "cable" && c.status === "live";
 
+/** Windows doesn't always say which model it is. Then the user can. */
+const couldBeUltimateC = (c: Controller) => c.status === "live" && (c.name === null || c.name === "8BitDo") && c.family !== "switch";
+
 export function CalibrateView({ onCheckup, ...choice }: ControllerChoice & { onCheckup: () => void }) {
   /** The one being worked on. It stays on the page while it restarts, when Windows doesn't see it. */
   const [held, setHeld] = useState<Controller | null>(null);
+  /** The user says this one is an Ultimate C. */
+  const [said, setSaid] = useState<string | null>(null);
   const all = choice.controllers;
   const shown: ControllerChoice = held
     ? { ...choice, controllers: [held], chosen: held.id }
@@ -27,7 +33,11 @@ export function CalibrateView({ onCheckup, ...choice }: ControllerChoice & { onC
       {(current, picker) => {
         // The same controller can be here twice, by Bluetooth and by cable.
         const best = wired(current) ? current : (all?.find((c) => wired(c) && c.unit === current.unit) ?? current);
-        if (!wired(best)) return <NotPossible controller={best} picker={picker} />;
+        if (best.status === "live" && (best.name === ULTIMATE_C || best.id === said)) {
+          const here = all?.some((c) => c.id === best.id) ?? false;
+          return <OwnCalibration key={best.id} controller={best} here={here} picker={picker} onHold={setHeld} onCheckup={onCheckup} />;
+        }
+        if (!wired(best)) return <NotPossible controller={best} picker={picker} onSay={() => setSaid(best.id)} />;
         const here = all?.some((c) => c.unit === best.unit && wired(c)) ?? false;
         return <Session key={best.unit} controller={best} here={here} picker={picker} onHold={setHeld} onCheckup={onCheckup} />;
       }}
@@ -35,7 +45,7 @@ export function CalibrateView({ onCheckup, ...choice }: ControllerChoice & { onC
   );
 }
 
-function NotPossible({ controller, picker }: { controller: Controller; picker: ReactNode }) {
+function NotPossible({ controller, picker, onSay }: { controller: Controller; picker: ReactNode; onSay: () => void }) {
   return (
     <div className="bench">
       <section className="mat">
@@ -48,6 +58,7 @@ function NotPossible({ controller, picker }: { controller: Controller; picker: R
             <>
               <h1>{t("cal.later")}</h1>
               <p>{t("cal.laterText")}</p>
+              {couldBeUltimateC(controller) && <button className="btn" onClick={onSay}>{t("own.itIs")}</button>}
             </>
           ) : controller.connection !== "cable" ? (
             <>

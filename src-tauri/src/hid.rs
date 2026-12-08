@@ -28,8 +28,8 @@ pub struct HidInfo {
     pub xinput: bool,
     /// It calls itself a receiver, so the controller itself has no cable.
     pub receiver: bool,
-    /// The product number of an Xbox controller that Windows only calls `ANY_XBOX`.
-    pub real_pid: Option<u16>,
+    /// The maker and product numbers of a controller that Windows only calls `ANY_XBOX`.
+    pub real: Option<(u16, u16)>,
 }
 
 pub struct Handle(HANDLE);
@@ -125,8 +125,8 @@ pub fn describe(path: &str) -> Option<HidInfo> {
             bluetooth: is_bluetooth(path),
             xinput: path.contains("&ig_"),
             receiver: named && String::from_utf16_lossy(&name).to_lowercase().contains("receiver"),
-            real_pid: ((attributes.VendorID, attributes.ProductID) == (identify::MICROSOFT, identify::ANY_XBOX))
-                .then(|| real_pid(&parents(path)))
+            real: ((attributes.VendorID, attributes.ProductID) == (identify::MICROSOFT, identify::ANY_XBOX))
+                .then(|| real_numbers(&parents(path)))
                 .flatten(),
         })
     }
@@ -204,14 +204,34 @@ fn parents(path: &str) -> Vec<String> {
     out
 }
 
-/// The nearest Microsoft device with a number of its own. A wireless adapter isn't a controller, so it doesn't count.
-fn real_pid(parents: &[String]) -> Option<u16> {
-    let start = format!("usb\\vid_{:04x}&pid_", identify::MICROSOFT);
+/// The nearest device from Microsoft or 8BitDo with a number of its own. A wireless adapter isn't a controller, so it
+/// doesn't count.
+fn real_numbers(parents: &[String]) -> Option<(u16, u16)> {
     parents
         .iter()
-        .filter_map(|p| u16::from_str_radix(p.strip_prefix(&start)?.get(..4)?, 16).ok())
-        .find(|pid| *pid != identify::ANY_XBOX)
-        .filter(|pid| identify::identify(identify::MICROSOFT, *pid).name.is_some())
+        .filter_map(|p| numbers_in(p))
+        .find(|n| matches!(n.0, identify::MICROSOFT | identify::EIGHT_BIT_DO) && *n != (identify::MICROSOFT, identify::ANY_XBOX))
+        .filter(|&(vid, pid)| identify::identify(vid, pid).name.is_some())
+}
+
+fn numbers_in(parent: &str) -> Option<(u16, u16)> {
+    let hex = |s: &str| u16::from_str_radix(s.get(..4)?, 16).ok();
+    let (vid, pid) = parent.strip_prefix("usb\\vid_")?.split_once("&pid_")?;
+    Some((hex(vid)?, hex(pid)?))
+}
+
+/// The maker and product numbers of what it's connected through, without the serial numbers there.
+#[cfg(feature = "pulse")]
+pub fn chain(path: &str) -> Vec<(u16, u16)> {
+    parents(path).iter().filter_map(|p| numbers_in(p)).collect()
+}
+
+/// The version it announces, which often changes with its software.
+#[cfg(feature = "pulse")]
+pub fn version(path: &str) -> Option<u16> {
+    let handle = open(path, 0, FILE_FLAGS_AND_ATTRIBUTES(0)).ok()?;
+    let mut attributes = HIDD_ATTRIBUTES { Size: size_of::<HIDD_ATTRIBUTES>() as u32, ..Default::default() };
+    unsafe { HidD_GetAttributes(handle.0, &mut attributes) }.then_some(attributes.VersionNumber)
 }
 
 /// A way in for questions and commands, which `calibrate.rs` sends.
@@ -329,14 +349,202 @@ impl Drop for Listener {
     }
 }
 
+// ---------- For learning a controller, in Fettle Pulse ----------
+
+#[cfg(feature = "pulse")]
+pub use anatomy::{anatomy, node_container, node_details, present};
+
+#[cfg(feature = "pulse")]
+mod anatomy {
+    use super::*;
+    use serde::Serialize;
+    use serde_json::{Map, Value, json};
+    use std::collections::HashSet;
+
+    /// What a device says about its own messages.
+    #[derive(Serialize)]
+    pub struct Anatomy {
+        pub page: u16,
+        pub usage: u16,
+        pub maker: Option<String>,
+        pub product: Option<String>,
+        /// Buttons and values in what it sends, then in what it takes.
+        sends: Vec<Value>,
+        takes: Vec<Value>,
+    }
+
+    /// Asks for no access, like `describe`.
+    pub fn anatomy(path: &str) -> Option<Anatomy> {
+        let handle = super::open(path, 0, FILE_FLAGS_AND_ATTRIBUTES(0)).ok()?;
+        unsafe {
+            let text = |ok: bool, text: &[u16]| {
+                let len = text.iter().position(|c| *c == 0).unwrap_or(text.len());
+                Some(String::from_utf16_lossy(&text[..len]).trim().to_string()).filter(|t| ok && !t.is_empty())
+            };
+            let (mut maker, mut product) = ([0u16; 127], [0u16; 127]);
+            let has_maker = HidD_GetManufacturerString(handle.0, maker.as_mut_ptr().cast(), size_of_val(&maker) as u32);
+            let has_product = HidD_GetProductString(handle.0, product.as_mut_ptr().cast(), size_of_val(&product) as u32);
+            let mut parsed = PHIDP_PREPARSED_DATA::default();
+            if !HidD_GetPreparsedData(handle.0, &mut parsed) {
+                return None;
+            }
+            let mut caps = HIDP_CAPS::default();
+            let ok = HidP_GetCaps(parsed, &mut caps) == HIDP_STATUS_SUCCESS;
+            let anatomy = ok.then(|| Anatomy {
+                page: caps.UsagePage,
+                usage: caps.Usage,
+                maker: text(has_maker, &maker),
+                product: text(has_product, &product),
+                sends: parts(parsed, HidP_Input, caps.NumberInputButtonCaps, caps.NumberInputValueCaps),
+                takes: parts(parsed, HidP_Output, caps.NumberOutputButtonCaps, caps.NumberOutputValueCaps),
+            });
+            let _ = HidD_FreePreparsedData(parsed);
+            anatomy
+        }
+    }
+
+    unsafe fn parts(parsed: PHIDP_PREPARSED_DATA, kind: HIDP_REPORT_TYPE, buttons: u16, values: u16) -> Vec<Value> {
+        let mut out = Vec::new();
+        unsafe {
+            let (mut list, mut len) = (vec![HIDP_BUTTON_CAPS::default(); usize::from(buttons)], buttons);
+            if buttons > 0 && HidP_GetButtonCaps(kind, list.as_mut_ptr(), &mut len, parsed) == HIDP_STATUS_SUCCESS {
+                for c in &list[..usize::from(len).min(list.len())] {
+                    let usages = if c.IsRange { [c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax] } else { [c.Anonymous.NotRange.Usage; 2] };
+                    out.push(json!({ "buttons": usages, "page": c.UsagePage, "message": c.ReportID }));
+                }
+            }
+            let (mut list, mut len) = (vec![HIDP_VALUE_CAPS::default(); usize::from(values)], values);
+            if values > 0 && HidP_GetValueCaps(kind, list.as_mut_ptr(), &mut len, parsed) == HIDP_STATUS_SUCCESS {
+                for c in &list[..usize::from(len).min(list.len())] {
+                    let usages = if c.IsRange { [c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax] } else { [c.Anonymous.NotRange.Usage; 2] };
+                    out.push(json!({
+                        "value": usages, "page": c.UsagePage, "message": c.ReportID, "bits": c.BitSize, "count": c.ReportCount, "from": c.LogicalMin, "to": c.LogicalMax,
+                    }));
+                }
+            }
+        }
+        out
+    }
+
+    /// Everything that's connected now, by the names Windows uses. They have serial numbers in them, so they're
+    /// never written down.
+    pub fn present() -> HashSet<String> {
+        let mut out = HashSet::new();
+        unsafe {
+            let Ok(set) = SetupDiGetClassDevsW(None, None, None, DIGCF_PRESENT | DIGCF_ALLCLASSES) else { return out };
+            for index in 0.. {
+                let mut info = SP_DEVINFO_DATA { cbSize: size_of::<SP_DEVINFO_DATA>() as u32, ..Default::default() };
+                if SetupDiEnumDeviceInfo(set, index, &mut info).is_err() {
+                    break;
+                }
+                let mut name = [0u16; 512];
+                if CM_Get_Device_IDW(info.DevInst, &mut name, 0) == CR_SUCCESS {
+                    let len = name.iter().position(|c| *c == 0).unwrap_or(name.len());
+                    out.insert(String::from_utf16_lossy(&name[..len]));
+                }
+            }
+            let _ = SetupDiDestroyDeviceInfoList(set);
+        }
+        out
+    }
+
+    fn locate(name: &str) -> Option<u32> {
+        let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        let mut node = 0;
+        (unsafe { CM_Locate_DevNodeW(&mut node, PCWSTR(wide.as_ptr()), CM_LOCATE_DEVNODE_NORMAL) } == CR_SUCCESS).then_some(node)
+    }
+
+    fn property(node: u32, key: &DEVPROPKEY) -> Option<Vec<u8>> {
+        let mut kind = DEVPROPTYPE::default();
+        let mut bytes = vec![0u8; 4096];
+        let mut size = bytes.len() as u32;
+        (unsafe { CM_Get_DevNode_PropertyW(node, key, &mut kind, Some(bytes.as_mut_ptr()), &mut size, 0) } == CR_SUCCESS).then(|| {
+            bytes.truncate(size as usize);
+            bytes
+        })
+    }
+
+    pub fn node_container(name: &str) -> Option<GUID> {
+        let bytes = property(locate(name)?, &DEVPKEY_Device_ContainerId)?;
+        // SAFETY: a GUID is 16 plain bytes.
+        (bytes.len() == 16).then(|| unsafe { std::ptr::read_unaligned(bytes.as_ptr().cast::<GUID>()) })
+    }
+
+    /// Which driver it got, and the numbers Windows chose it by.
+    pub fn node_details(name: &str) -> Value {
+        let mut out = Map::new();
+        let Some(node) = locate(name) else { return Value::Null };
+        let texts = |key| -> Option<Vec<String>> {
+            let wide: Vec<u16> = property(node, key)?.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+            Some(wide.split(|c| *c == 0).filter(|t| !t.is_empty()).map(|t| hide_address(&String::from_utf16_lossy(t))).collect())
+        };
+        for (title, key) in [("hardware", &DEVPKEY_Device_HardwareIds), ("compatible", &DEVPKEY_Device_CompatibleIds)] {
+            if let Some(list) = texts(key) {
+                out.insert(title.into(), json!(list));
+            }
+        }
+        let single = [
+            ("description", &DEVPKEY_Device_DeviceDesc),
+            ("calls itself", &DEVPKEY_Device_BusReportedDeviceDesc),
+            ("maker", &DEVPKEY_Device_Manufacturer),
+            ("class", &DEVPKEY_Device_Class),
+            ("service", &DEVPKEY_Device_Service),
+            ("driver", &DEVPKEY_Device_DriverVersion),
+            ("driver from", &DEVPKEY_Device_DriverProvider),
+        ];
+        for (title, key) in single {
+            if let Some(text) = texts(key).and_then(|t| t.into_iter().next()) {
+                out.insert(title.into(), json!(text));
+            }
+        }
+        if let Some(&[a, b, c, d]) = property(node, &DEVPKEY_Device_ProblemCode).as_deref() {
+            out.insert("problem".into(), json!(u32::from_le_bytes([a, b, c, d])));
+        }
+        Value::Object(out)
+    }
+
+    /// Bluetooth devices can have their address among the numbers: twelve digits that aren't the end of a longer code.
+    fn hide_address(text: &str) -> String {
+        let mut out = String::new();
+        let mut rest = text;
+        while !rest.is_empty() {
+            let digits = rest.bytes().take_while(u8::is_ascii_hexdigit).count();
+            if digits == 12 && !out.ends_with('-') {
+                out.push_str("(address)");
+            } else {
+                out.push_str(&rest[..digits]);
+            }
+            rest = &rest[digits..];
+            let Some(next) = rest.chars().next() else { break };
+            out.push(next);
+            rest = &rest[next.len_utf8()..];
+        }
+        out
+    }
+
+    #[cfg(test)]
+    mod tests {
+        #[test]
+        fn hides_bluetooth_addresses() {
+            assert_eq!(super::hide_address(r"BTHENUM\Dev_E417D8012345"), r"BTHENUM\Dev_(address)");
+            let service = r"BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0002054c";
+            assert_eq!(super::hide_address(service), service);
+            assert_eq!(super::hide_address(r"USB\VID_2DC8&PID_2027&REV_0100 ação"), r"USB\VID_2DC8&PID_2027&REV_0100 ação");
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn finds_the_real_number_of_an_xbox_controller() {
-        let real = |parents: &[&str]| super::real_pid(&parents.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        let real = |parents: &[&str]| super::real_numbers(&parents.iter().map(|p| p.to_string()).collect::<Vec<_>>());
         let any = r"usb\vid_045e&pid_02ff&ig_00\00&00&0000";
         // As a real Elite Series 2 is on a cable.
-        assert_eq!(real(&[any, r"usb\vid_045e&pid_0b00\3032", r"usb\root_hub30\9&3"]), Some(0x0b00));
+        assert_eq!(real(&[any, r"usb\vid_045e&pid_0b00\3032", r"usb\root_hub30\9&3"]), Some((0x045e, 0x0b00)));
+        // Not seen on a real one: the numbers are its own, the rest is as with the Elite.
+        assert_eq!(real(&[any, r"usb\vid_2dc8&pid_2027\1", r"usb\root_hub30\9&3"]), Some((0x2dc8, 0x2027)));
+        assert_eq!(real(&[any, r"usb\vid_05e3&pid_0608\1"]), None, "a USB hub");
         assert_eq!(real(&[any, r"usb\vid_045e&pid_02fe\1", r"usb\root_hub30\9&3"]), None, "a wireless adapter");
         assert_eq!(real(&[any]), None);
     }

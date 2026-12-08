@@ -1,5 +1,18 @@
 {
-  "next": [],
+  "next": [
+    {
+      "title": {
+        "en": "Calibrate an 8BitDo Ultimate C for Xbox",
+        "pt": "Calibre um 8BitDo Ultimate C for Xbox",
+        "es": "Calibra un 8BitDo Ultimate C for Xbox"
+      },
+      "text": {
+        "en": "Fettle recognizes this controller and guides you through its own calibration, step by step. It measures the triggers before and after, so you can see if it helped.",
+        "pt": "O Fettle reconhece este controle e guia você pela calibração dele, passo a passo. Ele mede os gatilhos antes e depois, para você ver se ajudou.",
+        "es": "Fettle reconoce este mando y te guía por su propia calibración, paso a paso. Mide los gatillos antes y después, para que veas si ayudó."
+      }
+    }
+  ],
   "releases": [
     {
       "version": "0.1.0",

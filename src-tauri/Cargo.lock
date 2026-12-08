@@ -950,6 +950,7 @@ dependencies = [
 name = "fettle"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "serde",
  "serde_json",
  "tauri",

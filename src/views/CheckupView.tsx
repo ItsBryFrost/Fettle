@@ -6,6 +6,7 @@ import { addCheckup, logError, onFrame, pastCheckups, preview, savePicture, watc
 import { Checkup, STEPS, grade, type Finding, type PastCheckup, type Result, type Step } from "../lib/checkup.ts";
 import { buttonNames, day, list, nameOf, percent } from "../lib/format.ts";
 import { t } from "../lib/i18n.ts";
+import { ULTIMATE_C } from "../lib/calibration.ts";
 import { TRIGGERS } from "../lib/models.ts";
 import type { Controller, Frame } from "../lib/pad.ts";
 import { asUrl, drawPicture, toPng } from "../lib/picture.ts";
@@ -185,7 +186,8 @@ function ResultSheet({ now, before, onAgain, onCalibrate }: SheetProps) {
   const worth = findings.filter((f) => f.level !== "good").sort((a, b) => b.lost - a.lost);
   const name = nameOf(now.result);
   const calibrates = now.result.family === "ds4" || now.result.name === "DualSense";
-  const canHelp = calibrates && worth.some((f) => f.kind === "center");
+  const ownWay = now.result.name === ULTIMATE_C && worth.some((f) => f.kind === "center" || f.kind === "reach" || f.kind === "trigger");
+  const canHelp = ownWay || (calibrates && worth.some((f) => f.kind === "center"));
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => sheet.current?.focus({ preventScroll: true }), []);
 
@@ -237,7 +239,7 @@ function ResultSheet({ now, before, onAgain, onCalibrate }: SheetProps) {
         ) : (
           <p>{t("find.none")}</p>
         )}
-        {canHelp && <button className="btn" onClick={onCalibrate}>{t("checkup.calibrate")}</button>}
+        {canHelp && <button className="btn" onClick={onCalibrate}>{t(ownWay ? "nav.calibrate" : "checkup.calibrate")}</button>}
         <table>
           <thead>
             <tr><td /><th scope="col">{t("checkup.left")}</th><th scope="col">{t("checkup.right")}</th></tr>

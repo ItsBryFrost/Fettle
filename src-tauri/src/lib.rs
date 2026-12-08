@@ -10,10 +10,15 @@ mod hid;
 mod identify;
 mod lights;
 mod log;
+mod place;
 mod problem;
+#[cfg(feature = "pulse")]
+mod pulse;
 mod report;
 mod shell;
 mod store;
+#[cfg(feature = "pulse")]
+mod study;
 mod switch;
 mod trial;
 mod ultimate;
@@ -145,6 +150,10 @@ fn open_bluetooth_settings(app: AppHandle) -> Result<(), String> {
     })
 }
 
+/// The portable edition for testers. It leaves nothing on the PC outside its own folder: it doesn't start with Windows,
+/// stay by the clock or install updates.
+const PULSE: bool = cfg!(feature = "pulse");
+
 const WINDOW_STATE: StateFlags = StateFlags::SIZE.union(StateFlags::POSITION).union(StateFlags::MAXIMIZED);
 
 /// Fettle is about to close. Controllers get back what was only for now.
@@ -154,8 +163,13 @@ fn let_go(app: &AppHandle) {
     app.state::<Bench>().closing();
 }
 
+fn look_for_controllers(app: &AppHandle) {
+    bench::start(app);
+    warning::start(app);
+}
+
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         // First, so a second start only brings the running copy to the front.
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             // Windows starting a second copy isn't a person asking for the window.
@@ -165,11 +179,6 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(
-            tauri_plugin_window_state::Builder::new()
-                .with_state_flags(WINDOW_STATE)
-                .build(),
-        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Bench::default())
         .manage(updates::Found::default())
@@ -181,33 +190,47 @@ pub fn run() {
         .manage(warning::Trial::default())
         .manage(haptics::Haptics::default())
         .manage(shell::Asked::default())
-        .manage(shell::Quiet::default())
+        .manage(shell::Quiet::default());
+    // It keeps the window's place in Windows' folder for app data.
+    #[cfg(not(feature = "pulse"))]
+    let builder = builder.plugin(tauri_plugin_window_state::Builder::new().with_state_flags(WINDOW_STATE).build());
+    #[cfg(feature = "pulse")]
+    let builder = builder.manage(pulse::Running::default());
+    builder
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 shell::close_requested(window.app_handle(), api);
             }
         })
         .setup(|app| {
-            log::start(app.path().app_log_dir()?);
+            log::start(place::logs(app.handle())?);
             log::write(&format!("Fettle {} started", env!("CARGO_PKG_VERSION")));
-            let dir = app.path().app_data_dir()?;
+            let dir = place::data(app.handle())?;
             let updated = updates::finished(&dir, env!("CARGO_PKG_VERSION"));
             app.manage(updates::Updated(updated));
             let store = Store::open(dir);
             l10n::set(store.settings.language.as_deref());
             let needed = store.profiles.need_fettle() || store.settings.warn_battery;
             app.manage(Mutex::new(store));
-            autostart::follow_move();
+            #[cfg(feature = "pulse")]
+            place::open_window(app.handle())?;
+            if !PULSE {
+                autostart::follow_move();
+            }
             // After an update it starts the way it did before, but then someone is waiting for the window.
-            if !updated && std::env::args().any(|a| a == autostart::QUIET) {
+            if !PULSE && !updated && std::env::args().any(|a| a == autostart::QUIET) {
                 if !needed {
                     log::write("started by Windows with nothing to do, so it closed");
                     std::process::exit(0);
                 }
                 shell::start_quietly(app.handle());
             }
-            bench::start(app.handle());
-            warning::start(app.handle());
+            #[cfg(feature = "pulse")]
+            if pulse::start(app.handle()) {
+                pulse::run(app.handle());
+            }
+            #[cfg(not(feature = "pulse"))]
+            look_for_controllers(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -266,13 +289,53 @@ pub fn run() {
             ui_ready,
             log_error,
             open_log_folder,
-            open_bluetooth_settings
+            open_bluetooth_settings,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_state,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_agree,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_leave,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_note,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_begin,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_end,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_sessions,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_open,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_export,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_delete,
+            #[cfg(feature = "pulse")]
+            pulse::pulse_discord,
+            #[cfg(feature = "pulse")]
+            study::study_look,
+            #[cfg(feature = "pulse")]
+            study::study_found,
+            #[cfg(feature = "pulse")]
+            study::study_choose,
+            #[cfg(feature = "pulse")]
+            study::study_step,
+            #[cfg(feature = "pulse")]
+            study::study_progress,
+            #[cfg(feature = "pulse")]
+            study::study_done,
+            #[cfg(feature = "pulse")]
+            study::study_about,
+            #[cfg(feature = "pulse")]
+            study::study_stop,
         ])
         .build(tauri::generate_context!())
         .expect("error while starting Fettle")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 let_go(app);
+                #[cfg(feature = "pulse")]
+                pulse::closing();
             }
         });
 }

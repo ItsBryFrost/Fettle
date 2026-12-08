@@ -9,8 +9,11 @@
     "build": "tsc && vite build",
     "website": "vite --config website/vite.config.mjs",
     "website:build": "tsc && vite build --config website/vite.config.mjs",
-    "test": "node --test tests/*.test.ts && cargo test --manifest-path src-tauri/Cargo.toml",
+    "test": "node --test tests/*.test.ts && cargo test --manifest-path src-tauri/Cargo.toml && cargo test --manifest-path src-tauri/Cargo.toml --features pulse",
     "tauri": "tauri",
+    "pulse": "tauri dev --config src-tauri/tauri.pulse.conf.json",
+    "pulse:build": "node scripts/pulse.mjs",
+    "trace": "node scripts/trace.mjs",
     "version": "node scripts/patch-notes.mjs && node scripts/sync-version.mjs && node scripts/licenses.mjs && git add THIRD-PARTY.txt website/changelog.json src-tauri/Cargo.toml src-tauri/Cargo.lock"
   },
   "dependencies": {

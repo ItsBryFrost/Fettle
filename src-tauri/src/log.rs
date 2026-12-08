@@ -36,6 +36,8 @@ pub fn write(text: &str) {
     }
     let t = unsafe { GetLocalTime() };
     let line = hide_user(text, std::env::var("USERPROFILE").ok().as_deref()).replace(['\r', '\n'], " ");
+    #[cfg(feature = "pulse")]
+    crate::pulse::logged(&line);
     if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(file) {
         let _ = writeln!(
             f,
@@ -55,14 +57,19 @@ pub fn recent_errors() -> Vec<String> {
 const RECENT: usize = 8;
 const LONGEST: usize = 200;
 
+/// Not something that went wrong.
+pub fn is_normal(text: &str) -> bool {
+    let normal = ["controller: ", "controller left: ", "Fettle ", "low battery warning ", "restored a backup", "updating to ", "started by Windows"];
+    normal.iter().any(|n| text.starts_with(n))
+}
+
 /// Without comings and goings, and only once when the same thing happened several times in a row.
 fn errors_in(log: &str) -> Vec<String> {
     let mut found: Vec<&str> = Vec::new();
     for line in log.lines().rev() {
         // After the date and time.
         let Some(text) = line.get(20..) else { continue };
-        let normal = ["controller: ", "controller left: ", "Fettle ", "low battery warning ", "restored a backup", "updating to ", "started by Windows"];
-        if normal.iter().any(|n| text.starts_with(n)) || found.last().is_some_and(|l| l.get(20..) == Some(text)) {
+        if is_normal(text) || found.last().is_some_and(|l| l.get(20..) == Some(text)) {
             continue;
         }
         found.push(line);
@@ -74,7 +81,7 @@ fn errors_in(log: &str) -> Vec<String> {
 }
 
 /// The user's folder carries their name, so it's written as `%USERPROFILE%`.
-fn hide_user(text: &str, home: Option<&str>) -> String {
+pub fn hide_user(text: &str, home: Option<&str>) -> String {
     match home {
         Some(home) if !home.is_empty() => text
             .replace(home, "%USERPROFILE%")

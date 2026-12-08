@@ -15,6 +15,7 @@ change the lights and profiles of an 8BitDo Ultimate 2 Bluetooth, and choose wha
 | DualShock 4 | Yes | Yes, cable and Bluetooth | Stick center, by cable. Not tried on a real one yet | Yes |
 | DualSense | Yes | Yes, cable and Bluetooth | Stick center, by cable, not the Edge. Trying, going back, saving and putting the original back work on a real one | Yes, triggers, and haptics by cable |
 | Xbox, and others in Xbox mode | Yes | Yes | Not yet | Rumble, tried on an 8BitDo Ultimate 2. The lights of the Ultimate 2 Bluetooth, on its receiver |
+| 8BitDo Ultimate C for Xbox | Yes. Not tried on a real one yet | Yes | Its own calibration, with Fettle as a guide. Not tried on a real one yet | Rumble |
 | Switch Pro Controller | Yes | Yes. Over Bluetooth, tried on an 8BitDo that acts like one | Not yet | Rumble, tried the same way |
 | 8BitDo in D or Bluetooth mode | Yes | Yes. Not tried on a real one yet | Not yet | Rumble on the Ultimate 2. Not tried on a real one yet |
 | Joy-Con, Switch 2 Pro Controller | Yes | Not yet | Not yet | Not yet |
@@ -56,7 +57,12 @@ when the controller restarts. Before every trial the numbers in the controller a
 `calibrations.json`, next to the settings. In a DualSense, the oldest of them can be put back later, also as a trial
 first. In a DualShock 4 saving is permanent: no known command writes them back. A DualSense with software from 2020 or 2021 is refused, because calibrating isn't reliable there.
 
-The commands were worked out by [the_al](https://blog.the.al) and
+An 8BitDo Ultimate C for Xbox calibrates itself when LB, RB, View and Menu are held for 8 seconds. Fettle sends it nothing: it explains the
+steps and measures the triggers before and after. [8BitDo's page](https://support.8bitdo.com/faq/ultimate-c-wired-controller-xbox.html) only
+mentions the sticks. Pulling the triggers too comes from [the Ultimate 3E](https://support.8bitdo.com/faq/ultimate-3e-controller-xbox.html),
+which has the same buttons for it, so it may not help here.
+
+The PS4 and PS5 commands were worked out by [the_al](https://blog.the.al) and
 [dualshock-tools](https://github.com/dualshock-tools/dualshock-tools.github.io) (MIT).
 
 ## Light, triggers and haptics
@@ -82,6 +88,28 @@ or closes again if nothing is kept and the warning is off.
 Each controller is shown as a 3D model that can be turned around: DualShock 4, DualSense, Xbox, Xbox Elite, Switch Pro, 8BitDo, and one
 for all others. Without 3D graphics on the PC, a drawing takes its place. The models were made by others and shared under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Who made them and what was changed is in [CREDITS.md](public/models/CREDITS.md).
+
+## Fettle Pulse
+
+A portable edition for testers, from the same code. It records what happens inside it, so problems can be found and new controllers
+added. The normal Fettle is built without the recorder.
+
+- On the first start it asks to agree to [its terms](src/lib/terms.ts). Before that it records nothing and doesn't look for controllers.
+- It writes only to `FettlePulse Data`, next to the program, or in `%LOCALAPPDATA%` when it runs from a temporary folder or can't write there. It never goes online.
+- In the Lab, testers see what's being recorded, mark issues, look through a recording, and save it as a `.fettletrace` file that they send themselves, with `/pulse report` on Discord.
+- "Teach a controller" is for one Fettle doesn't support. It writes down what Windows knows about it, asks what it is, and then which message each
+  button sends. It only listens, never to keyboards or mice. Teaching hasn't been tried on a real controller yet.
+
+```powershell
+npm run pulse
+npm run pulse:build
+npm run trace -- "report.fettletrace"
+```
+
+The first runs it while working on it. The second makes the zip to hand out, in `src-tauri/target/pulse`. Commit and push first, because each report
+names the code it came from. The zip isn't put on GitHub: testers get it on Discord, from the studio's bot. The third shows what's in a report: the problems with what led to them, and what was taught. `--all` shows every event.
+
+When what's recorded changes, change the terms too, and raise `TERMS_VERSION` in `terms.ts` and `TERMS` in `pulse.rs`, so everybody is asked again.
 
 ## Working on it
 
@@ -122,7 +150,8 @@ cargo test real_dualsense_moves -- --ignored --nocapture
 - `src-tauri/src/bench.rs`: which controllers are here, and sending one to the screen
 - `src/lib/checkup.ts`: the five tests, the score and its limits. `src/lib/picture.ts`: the picture to share
 - `src-tauri/src/calibrate.rs`: the messages that calibrate, with a pretend controller to test them.
-  `trial.rs`: one trial at a time, for the screen. `src/lib/calibration.ts`: measuring before and after
+  `trial.rs`: one trial at a time, for the screen. `src/lib/calibration.ts`: measuring before and after.
+  `src/components/OwnCalibration.tsx`: the guide for a controller that calibrates itself
 - `src-tauri/src/lights.rs`: light, rumble and triggers. `haptics.rs`: effects and the PC's sound.
   `warning.rs`: the low battery warning. `shell.rs`: closing the window and the icon by the clock.
   `autostart.rs`: starting with Windows

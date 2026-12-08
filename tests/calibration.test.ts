@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { Pushes, compare, healthy, letGo } from "../src/lib/calibration.ts";
+import { Pulls, Pushes, ULTIMATE_C, compare, comparePulls, fullPull, healthy, letGo } from "../src/lib/calibration.ts";
 import type { Frame, Point } from "../src/lib/pad.ts";
 
 const frame = (left: Point, right: Point): Frame => ({
@@ -66,4 +67,26 @@ test("says honestly whether it helped", () => {
   assert.equal(compare(s(0.02, 0.02), s(0.01, 0.03)), "same");
   assert.equal(compare(s(0.14, 0.02), s(0.2, 0.02)), "worse");
   assert.equal(compare(s(0.14, 0.02), s(0.01, 0.1)), "worse", "one fixed, the other broken");
+});
+
+test("measures a trigger that doesn't reach the end, and one that doesn't come back", () => {
+  const pull = (...values: [number, number][]) => {
+    const pulls = new Pulls();
+    for (const [l2, r2] of values) pulls.watch({ l2, r2 });
+    return pulls;
+  };
+  assert.ok(!pull([0, 0]).ready, "nobody pulled yet");
+  assert.ok(!pull([0, 0], [1, 0]).ready, "still held");
+  const bad = pull([0, 0], [0.8, 1], [0, 0.1]);
+  assert.ok(bad.ready);
+  assert.deepEqual(bad.measured(), { left: { rest: 0, peak: 0.8 }, right: { rest: 0.1, peak: 1 } });
+  const good = pull([1, 1], [0, 0]).measured();
+  assert.deepEqual([fullPull(bad.measured()), fullPull(good)], [false, true]);
+  assert.equal(comparePulls(bad.measured(), good), "better");
+  assert.equal(comparePulls(good, bad.measured()), "worse");
+  assert.equal(comparePulls(good, good), "same");
+});
+
+test("the controller that calibrates itself has the same name on both sides", () => {
+  assert.ok(readFileSync("src-tauri/src/identify.rs", "utf8").includes(`Some("${ULTIMATE_C}")`));
 });

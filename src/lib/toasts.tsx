@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { note } from "./recorder.ts";
 
 export type Toast = {
   id: number;
@@ -26,6 +27,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback(
     (toast: ToastInput) => {
       const id = nextId.current++;
+      note("message", { text: toast.text, tone: toast.tone });
       // Keep at most three on screen.
       setToasts((list) => [...list.slice(-2), { ...toast, id }]);
       const ms = toast.tone === "error" ? 7000 : toast.action ? 6000 : 3000;
