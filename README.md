@@ -135,6 +135,16 @@ cargo test real_dualsense_moves -- --ignored --nocapture
 
 The version number lives in `package.json`.
 
+## Website
+
+`website/` is https://itsbryfrost.github.io/Fettle/. It uses the app's 3D models and drawing code. `npm run website` opens it at
+http://localhost:1440/Fettle/, and `npm run website:build` builds it into `website/dist`. GitHub puts it online when it changes
+on `main` and when a release is published, always with the newest published version.
+
+- `index.html`: the page, in English. `words.ts`: the other languages and what each controller can do
+- `main.ts`: the bench, with the visitor's own controller through the browser, and everything else that moves
+- `pictures/`: the app and the controllers. `share.png`: what shows when someone shares the link
+
 ## Patch notes
 
 `website/changelog.json` is for the app and the website, in three languages. Finished work waits in `next`, and `npm version`

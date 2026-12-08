@@ -35,7 +35,7 @@ const loading = new Map<Model, Promise<Pad>>();
 export function load(model: Model): Promise<Pad> {
   let pad = loading.get(model);
   if (!pad) {
-    pad = new GLTFLoader().loadAsync(`/models/${model}/model.gltf`).then(({ scene }) => prepare(scene, model === "ds4" || model === "dualsense"));
+    pad = new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${model}/model.gltf`).then(({ scene }) => prepare(scene, model === "ds4" || model === "dualsense"));
     loading.set(model, pad);
     pad.catch(() => loading.delete(model));
   }

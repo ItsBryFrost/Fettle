@@ -1,0 +1,47 @@
+# Puts website/ on https://itsbryfrost.github.io/Fettle/. It offers the newest published version, never a draft.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", "public/models/**", "src/lib/**", "package-lock.json", ".github/workflows/website.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # A release starts this at its tag, but the website is the one on main.
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          FETTLE_VERSION="${tag#v}" npm run website:build
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: website/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

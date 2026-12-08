@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fettle: check, calibrate and tune game controllers on Windows</title>
+<meta name="description" content="A free Windows app that checks every stick, trigger and button, gives drifting PS4 and PS5 sticks a new center, and changes lights and profiles. Try your controller right on the page.">
+<meta property="og:title" content="Is your controller in good shape?">
+<meta property="og:description" content="Fettle checks, calibrates and tunes game controllers. Free for Windows, no ads, no tracking.">
+<meta property="og:url" content="https://itsbryfrost.github.io/Fettle/">
+<meta property="og:image" content="https://itsbryfrost.github.io/Fettle/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#17382f">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#bench"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/><circle class="stick" cx="12" cy="12" r="4.5"/></svg>Fettle</a>
+  <nav data-a="nav" aria-label="On this page">
+    <a href="#checkup" data-t="navCheckup">Checkup</a>
+    <a href="#center" data-t="navCenter">Drift</a>
+    <a href="#install" data-t="navInstall">Install</a>
+    <a href="#notes" data-t="navNotes">Patch notes</a>
+    <a href="#questions" data-t="navQuestions">Questions</a>
+  </nav>
+  <div class="langs" role="group" data-a="language" aria-label="Language">
+    <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+    <button type="button" data-lang="pt" lang="pt-BR" aria-label="Português">PT</button>
+    <button type="button" data-lang="es" lang="es" aria-label="Español">ES</button>
+  </div>
+</header>
+
+<main>
+  <section id="bench">
+    <div class="ruler" aria-hidden="true"></div>
+    <div class="intro">
+      <h1 data-t="h1">Is your controller in good shape?</h1>
+      <div>
+        <p data-t="sub">Fettle is a free Windows app that finds out, and fixes what it can. It tests every stick, trigger and button, gives drifting PS4 and PS5 sticks a new center, and changes lights and profiles.</p>
+        <a class="btn" data-download href="https://github.com/ItsBryFrost/Fettle/releases/latest" data-t="download">Download for Windows</a>
+        <p class="small" data-v="about"></p>
+      </div>
+    </div>
+    <div class="table">
+      <svg class="lines" aria-hidden="true"><path/><path/></svg>
+      <div class="dial" data-side="left"></div>
+      <div class="pad" role="group" tabindex="0" data-a="turn" aria-label="The controller in 3D. Turn it with the arrow keys."></div>
+      <div class="dial" data-side="right"></div>
+    </div>
+    <p class="says" role="status"></p>
+    <fieldset class="picker">
+      <legend data-t="which">Which one do you have?</legend>
+      <div></div>
+    </fieldset>
+    <div class="sheet">
+      <h2></h2>
+      <ul></ul>
+      <p></p>
+    </div>
+  </section>
+
+  <section id="checkup" class="plain">
+    <div class="words">
+      <h2 data-t="checkup">A checkup in about a minute</h2>
+      <p data-t="checkupText">Follow five short tests. Fettle measures while you do them, then gives your controller a score and says what's worn. Do it again in a few months and compare.</p>
+      <ol>
+        <li data-t="rest">Hands off, to see where the sticks rest</li>
+        <li data-t="release">Push and let go, to see if they come back</li>
+        <li data-t="roll">Roll the sticks, to see how far they reach</li>
+        <li data-t="triggers">Pull the triggers all the way</li>
+        <li data-t="buttons">Press every button</li>
+      </ol>
+    </div>
+    <img class="shot" data-shot width="1160" height="620" alt="" loading="lazy">
+  </section>
+
+  <section id="center">
+    <div class="words">
+      <h2 data-t="center">Try a new center before you keep it</h2>
+      <p data-t="centerText">A stick that drifts still works. It has just forgotten where its center is. By cable, Fettle can give PS4 and PS5 sticks a new one. You play with it first, and until you save, restarting the controller brings the old one back.</p>
+      <p data-t="centerLimit">On a normal PS5 controller, you can put the original back even after saving. On a PS4 controller, saving is permanent. If a stick stops in a different place each time, that's wear. A new center only helps a little then, and Fettle tells you.</p>
+    </div>
+    <div class="try">
+      <div class="dial"></div>
+      <p role="status"></p>
+      <div class="actions"></div>
+    </div>
+  </section>
+
+  <section id="install" class="plain">
+    <h2 data-t="install">Install it</h2>
+    <ol class="steps">
+      <li><h3 data-t="get">Download the installer</h3><p data-v="file"></p><a class="btn" data-download href="https://github.com/ItsBryFrost/Fettle/releases/latest" data-t="download">Download for Windows</a></li>
+      <li><h3 data-t="warn">Get past the Windows warning</h3><p data-t="warnText">Windows doesn't know Fettle yet, because we don't pay for a certificate. Click More info, then Run anyway. Try it here:</p>
+        <div class="blue"><strong data-t="blueTitle">Windows protected your PC</strong><p data-t="blueText">Microsoft Defender SmartScreen prevented an unrecognized app from starting.</p><button type="button" data-t="more">More info</button><p class="run" role="status"></p></div></li>
+      <li><h3 data-t="plug">Connect your controller</h3><p data-t="plugText">Use a cable, its receiver or Bluetooth. Fettle finds it by itself and puts it on the bench. No account, no admin rights.</p></li>
+    </ol>
+  </section>
+
+  <section id="notes" class="plain">
+    <h2 data-t="notes">Patch notes</h2>
+    <p data-t="notesText">Fettle offers new versions by itself and installs them when you say so.</p>
+    <div class="releases"></div>
+  </section>
+
+  <section id="questions" class="plain">
+    <h2 data-t="questions">Questions</h2>
+    <div>
+      <details><summary data-t="q1">Is it really free?</summary><p data-t="a1">Yes. There are no ads and nothing to buy, and the source code is on GitHub for anyone to read.</p></details>
+      <details><summary data-t="q2">What does it send over the internet?</summary><p data-t="a2">Nothing about you or your controllers. Fettle only asks GitHub if there's a new version, and downloads it when you click. This page doesn't send what your controller does either.</p></details>
+      <details><summary data-t="q3">Why doesn't this page see my controller?</summary><p data-t="a3">Browsers hide a controller until you press one of its buttons with the page open. If nothing happens, try Chrome or Edge, and close programs that take over the controller, such as Steam. Fettle doesn't need any of that.</p></details>
+      <details><summary data-t="q4">Does it have to stay open?</summary><p data-t="a4">Only for things a controller forgets when it's turned off, like the light color of a PS4 or PS5 controller. Calibrations and profiles are saved inside the controller.</p></details>
+      <details><summary data-t="q5">Something doesn't work. Where do I say so?</summary><p data-t="a5">In Fettle, open Settings and click Report a problem. You see everything it includes before you send it. You can also ask on our Discord.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a href="https://itsbryfrost.github.io/"><img src="./signature.svg" width="208" height="53" alt="Made by Rubber Duck Studio"></a>
+  <nav data-a="links" aria-label="Links">
+    <a href="https://discord.gg/ySFtmwKxXp">Discord</a>
+    <a href="https://github.com/ItsBryFrost/Fettle" data-t="source">Source code</a>
+    <a href="https://github.com/ItsBryFrost">GitHub</a>
+    <a href="https://github.com/ItsBryFrost/Fettle/blob/main/public/models/CREDITS.md" data-t="models">3D model credits</a>
+  </nav>
+  <p data-t="legal">Controller names and logos belong to their companies, which have nothing to do with Fettle.</p>
+</footer>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "website": "vite --config website/vite.config.mjs",
+    "website:build": "tsc && vite build --config website/vite.config.mjs",
     "test": "node --test tests/*.test.ts && cargo test --manifest-path src-tauri/Cargo.toml",
     "tauri": "tauri",
     "version": "node scripts/patch-notes.mjs && node scripts/sync-version.mjs && node scripts/licenses.mjs && git add THIRD-PARTY.txt website/changelog.json src-tauri/Cargo.toml src-tauri/Cargo.lock"
