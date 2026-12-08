@@ -1,137 +1,143 @@
 {
-  "next": [
+  "next": [],
+  "releases": [
     {
-      "title": {
-        "en": "See your controller live",
-        "pt": "Veja seu controle ao vivo",
-        "es": "Mira tu mando en vivo"
-      },
-      "text": {
-        "en": "Connect a controller by cable, receiver or Bluetooth. The Bench shows it in 3D and copies every stick, trigger and button. Drag it to see it from any side.",
-        "pt": "Conecte um controle por cabo, receptor ou Bluetooth. A Bancada mostra o controle em 3D e copia cada analógico, gatilho e botão. Arraste para ver de qualquer lado.",
-        "es": "Conecta un mando por cable, receptor o Bluetooth. El Banco lo muestra en 3D y copia cada stick, gatillo y botón. Arrástralo para verlo desde cualquier lado."
-      }
-    },
-    {
-      "title": {
-        "en": "A one-minute checkup",
-        "pt": "Um checkup de um minuto",
-        "es": "Un chequeo de un minuto"
-      },
-      "text": {
-        "en": "Five short tests give your controller a score and say what's worn. You can save a picture to share, and compare with earlier checkups.",
-        "pt": "Cinco testes curtos dão uma nota ao seu controle e dizem o que está gasto. Você pode salvar uma imagem para compartilhar e comparar com checkups anteriores.",
-        "es": "Cinco pruebas cortas le dan una nota a tu mando y dicen qué está gastado. Puedes guardar una imagen para compartir y comparar con chequeos anteriores."
-      }
-    },
-    {
-      "title": {
-        "en": "Fix a drifting stick",
-        "pt": "Corrija um analógico com drift",
-        "es": "Corrige un stick con drift"
-      },
-      "text": {
-        "en": "Give PS4 and PS5 sticks a new center by cable. You try it first, and nothing is permanent until you save it. On a normal PS5 controller, the original can be put back later.",
-        "pt": "Dê um novo centro aos analógicos de PS4 e PS5 pelo cabo. Você testa primeiro, e nada é permanente até você salvar. No controle normal de PS5, dá para voltar ao original depois.",
-        "es": "Da un nuevo centro a los sticks de PS4 y PS5 por cable. Primero lo pruebas, y nada es permanente hasta que lo guardes. En el mando normal de PS5, puedes volver al original después."
-      }
-    },
-    {
-      "title": {
-        "en": "Lights, triggers and rumble",
-        "pt": "Luzes, gatilhos e vibração",
-        "es": "Luces, gatillos y vibración"
-      },
-      "text": {
-        "en": "Choose the light color of PS4 and PS5 controllers and how the PS5 triggers feel, and keep it for each controller. Rumble can be tested on most brands.",
-        "pt": "Escolha a cor da luz dos controles de PS4 e PS5 e como os gatilhos do PS5 respondem, e guarde isso para cada controle. A vibração pode ser testada na maioria das marcas.",
-        "es": "Elige el color de la luz de los mandos de PS4 y PS5 y cómo se sienten los gatillos de PS5, y guárdalo para cada mando. La vibración se puede probar en la mayoría de las marcas."
-      }
-    },
-    {
-      "title": {
-        "en": "Colors for the 8BitDo Ultimate 2 Bluetooth",
-        "pt": "Cores para o 8BitDo Ultimate 2 Bluetooth",
-        "es": "Colores para el 8BitDo Ultimate 2 Bluetooth"
-      },
-      "text": {
-        "en": "Through its USB receiver, choose the light effect and its colors, or paint each light around the sticks. They're saved in the controller.",
-        "pt": "Pelo receptor USB, escolha o efeito da luz e as cores dele, ou pinte cada luz em volta dos analógicos. Tudo fica salvo no controle.",
-        "es": "Con su receptor USB, elige el efecto de luz y sus colores, o pinta cada luz alrededor de los sticks. Todo queda guardado en el mando."
-      }
-    },
-    {
-      "title": {
-        "en": "Profiles for the 8BitDo Ultimate 2 Bluetooth",
-        "pt": "Perfis para o 8BitDo Ultimate 2 Bluetooth",
-        "es": "Perfiles para el 8BitDo Ultimate 2 Bluetooth"
-      },
-      "text": {
-        "en": "Through its USB receiver, choose what each button does and how sticks, triggers and vibration feel. Three profiles fit in the controller, and you can keep more on your PC. Files from 8BitDo's program work too.",
-        "pt": "Pelo receptor USB, escolha o que cada botão faz e como os analógicos, os gatilhos e a vibração respondem. Cabem três perfis no controle, e você pode guardar mais no PC. Os arquivos do programa da 8BitDo também funcionam.",
-        "es": "Con su receptor USB, elige qué hace cada botón y cómo responden los sticks, los gatillos y la vibración. En el mando caben tres perfiles, y puedes guardar más en tu PC. Los archivos del programa de 8BitDo también funcionan."
-      }
-    },
-    {
-      "title": {
-        "en": "Paddles of the Xbox Elite Series 2",
-        "pt": "Paletas do Xbox Elite Series 2",
-        "es": "Paletas del Xbox Elite Series 2"
-      },
-      "text": {
-        "en": "With a USB cable, the four paddles on the back light up when you press them. Choose what they and the other buttons do in each of the three profiles inside the controller.",
-        "pt": "Com um cabo USB, as quatro paletas de trás acendem quando você aperta. Escolha o que elas e os outros botões fazem em cada um dos três perfis dentro do controle.",
-        "es": "Con un cable USB, las cuatro paletas de atrás se iluminan al pulsarlas. Elige qué hacen ellas y los demás botones en cada uno de los tres perfiles dentro del mando."
-      }
-    },
-    {
-      "title": {
-        "en": "Macros for the 8BitDo Ultimate 2 Bluetooth",
-        "pt": "Macros para o 8BitDo Ultimate 2 Bluetooth",
-        "es": "Macros para el 8BitDo Ultimate 2 Bluetooth"
-      },
-      "text": {
-        "en": "Press one button and the controller presses a row of them. Record it on the controller or build it step by step, up to four in each profile.",
-        "pt": "Aperte um botão e o controle aperta vários em sequência. Grave no próprio controle ou monte passo a passo, até quatro em cada perfil.",
-        "es": "Pulsa un botón y el mando pulsa varios seguidos. Grábalo en el propio mando o móntalo paso a paso, hasta cuatro en cada perfil."
-      }
-    },
-    {
-      "title": {
-        "en": "Undo changes to 8BitDo profiles",
-        "pt": "Desfaça mudanças nos perfis da 8BitDo",
-        "es": "Deshaz cambios en los perfiles de 8BitDo"
-      },
-      "text": {
-        "en": "Deleted or replaced a profile by mistake? Click Undo. Fettle also keeps safety copies of the profiles in the controller, so you can bring one back days later.",
-        "pt": "Excluiu ou substituiu um perfil sem querer? Clique em Desfazer. O Fettle também guarda cópias de segurança dos perfis do controle, e você pode trazer um de volta dias depois.",
-        "es": "¿Eliminaste o reemplazaste un perfil sin querer? Haz clic en Deshacer. Fettle también guarda copias de seguridad de los perfiles del mando, y puedes recuperar uno días después."
-      }
-    },
-    {
-      "title": {
-        "en": "A warning before the battery runs out",
-        "pt": "Um aviso antes de a bateria acabar",
-        "es": "Un aviso antes de que se acabe la batería"
-      },
-      "text": {
-        "en": "At 10%, a PS4 or PS5 controller flashes yellow and red and rumbles three times. You can turn this off in Settings.",
-        "pt": "Com 10%, um controle de PS4 ou PS5 pisca em amarelo e vermelho e vibra três vezes. Você pode desativar isso em Configurações.",
-        "es": "Al 10 %, un mando de PS4 o PS5 parpadea en amarillo y rojo y vibra tres veces. Puedes desactivarlo en Configuración."
-      }
-    },
-    {
-      "title": {
-        "en": "Keep your records safe",
-        "pt": "Guarde seus registros com segurança",
-        "es": "Guarda tus registros a salvo"
-      },
-      "text": {
-        "en": "Back up checkups, original calibrations and settings to one file, and restore them here or on another PC.",
-        "pt": "Salve checkups, calibrações originais e configurações em um só arquivo e restaure neste ou em outro PC.",
-        "es": "Guarda chequeos, calibraciones originales y configuración en un solo archivo y restáuralos aquí o en otro PC."
-      }
+      "version": "0.1.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "title": {
+            "en": "See your controller live",
+            "pt": "Veja seu controle ao vivo",
+            "es": "Mira tu mando en vivo"
+          },
+          "text": {
+            "en": "Connect a controller by cable, receiver or Bluetooth. The Bench shows it in 3D and copies every stick, trigger and button. Drag it to see it from any side.",
+            "pt": "Conecte um controle por cabo, receptor ou Bluetooth. A Bancada mostra o controle em 3D e copia cada analógico, gatilho e botão. Arraste para ver de qualquer lado.",
+            "es": "Conecta un mando por cable, receptor o Bluetooth. El Banco lo muestra en 3D y copia cada stick, gatillo y botón. Arrástralo para verlo desde cualquier lado."
+          }
+        },
+        {
+          "title": {
+            "en": "A one-minute checkup",
+            "pt": "Um checkup de um minuto",
+            "es": "Un chequeo de un minuto"
+          },
+          "text": {
+            "en": "Five short tests give your controller a score and say what's worn. You can save a picture to share, and compare with earlier checkups.",
+            "pt": "Cinco testes curtos dão uma nota ao seu controle e dizem o que está gasto. Você pode salvar uma imagem para compartilhar e comparar com checkups anteriores.",
+            "es": "Cinco pruebas cortas le dan una nota a tu mando y dicen qué está gastado. Puedes guardar una imagen para compartir y comparar con chequeos anteriores."
+          }
+        },
+        {
+          "title": {
+            "en": "Fix a drifting stick",
+            "pt": "Corrija um analógico com drift",
+            "es": "Corrige un stick con drift"
+          },
+          "text": {
+            "en": "Give PS4 and PS5 sticks a new center by cable. You try it first, and nothing is permanent until you save it. On a normal PS5 controller, the original can be put back later.",
+            "pt": "Dê um novo centro aos analógicos de PS4 e PS5 pelo cabo. Você testa primeiro, e nada é permanente até você salvar. No controle normal de PS5, dá para voltar ao original depois.",
+            "es": "Da un nuevo centro a los sticks de PS4 y PS5 por cable. Primero lo pruebas, y nada es permanente hasta que lo guardes. En el mando normal de PS5, puedes volver al original después."
+          }
+        },
+        {
+          "title": {
+            "en": "Lights, triggers and rumble",
+            "pt": "Luzes, gatilhos e vibração",
+            "es": "Luces, gatillos y vibración"
+          },
+          "text": {
+            "en": "Choose the light color of PS4 and PS5 controllers and how the PS5 triggers feel, and keep it for each controller. Rumble can be tested on most brands.",
+            "pt": "Escolha a cor da luz dos controles de PS4 e PS5 e como os gatilhos do PS5 respondem, e guarde isso para cada controle. A vibração pode ser testada na maioria das marcas.",
+            "es": "Elige el color de la luz de los mandos de PS4 y PS5 y cómo se sienten los gatillos de PS5, y guárdalo para cada mando. La vibración se puede probar en la mayoría de las marcas."
+          }
+        },
+        {
+          "title": {
+            "en": "Colors for the 8BitDo Ultimate 2 Bluetooth",
+            "pt": "Cores para o 8BitDo Ultimate 2 Bluetooth",
+            "es": "Colores para el 8BitDo Ultimate 2 Bluetooth"
+          },
+          "text": {
+            "en": "Through its USB receiver, choose the light effect and its colors, or paint each light around the sticks. They're saved in the controller.",
+            "pt": "Pelo receptor USB, escolha o efeito da luz e as cores dele, ou pinte cada luz em volta dos analógicos. Tudo fica salvo no controle.",
+            "es": "Con su receptor USB, elige el efecto de luz y sus colores, o pinta cada luz alrededor de los sticks. Todo queda guardado en el mando."
+          }
+        },
+        {
+          "title": {
+            "en": "Profiles for the 8BitDo Ultimate 2 Bluetooth",
+            "pt": "Perfis para o 8BitDo Ultimate 2 Bluetooth",
+            "es": "Perfiles para el 8BitDo Ultimate 2 Bluetooth"
+          },
+          "text": {
+            "en": "Through its USB receiver, choose what each button does and how sticks, triggers and vibration feel. Three profiles fit in the controller, and you can keep more on your PC. Files from 8BitDo's program work too.",
+            "pt": "Pelo receptor USB, escolha o que cada botão faz e como os analógicos, os gatilhos e a vibração respondem. Cabem três perfis no controle, e você pode guardar mais no PC. Os arquivos do programa da 8BitDo também funcionam.",
+            "es": "Con su receptor USB, elige qué hace cada botón y cómo responden los sticks, los gatillos y la vibración. En el mando caben tres perfiles, y puedes guardar más en tu PC. Los archivos del programa de 8BitDo también funcionan."
+          }
+        },
+        {
+          "title": {
+            "en": "Paddles of the Xbox Elite Series 2",
+            "pt": "Paletas do Xbox Elite Series 2",
+            "es": "Paletas del Xbox Elite Series 2"
+          },
+          "text": {
+            "en": "With a USB cable, the four paddles on the back light up when you press them. Choose what they and the other buttons do in each of the three profiles inside the controller.",
+            "pt": "Com um cabo USB, as quatro paletas de trás acendem quando você aperta. Escolha o que elas e os outros botões fazem em cada um dos três perfis dentro do controle.",
+            "es": "Con un cable USB, las cuatro paletas de atrás se iluminan al pulsarlas. Elige qué hacen ellas y los demás botones en cada uno de los tres perfiles dentro del mando."
+          }
+        },
+        {
+          "title": {
+            "en": "Macros for the 8BitDo Ultimate 2 Bluetooth",
+            "pt": "Macros para o 8BitDo Ultimate 2 Bluetooth",
+            "es": "Macros para el 8BitDo Ultimate 2 Bluetooth"
+          },
+          "text": {
+            "en": "Press one button and the controller presses a row of them. Record it on the controller or build it step by step, up to four in each profile.",
+            "pt": "Aperte um botão e o controle aperta vários em sequência. Grave no próprio controle ou monte passo a passo, até quatro em cada perfil.",
+            "es": "Pulsa un botón y el mando pulsa varios seguidos. Grábalo en el propio mando o móntalo paso a paso, hasta cuatro en cada perfil."
+          }
+        },
+        {
+          "title": {
+            "en": "Undo changes to 8BitDo profiles",
+            "pt": "Desfaça mudanças nos perfis da 8BitDo",
+            "es": "Deshaz cambios en los perfiles de 8BitDo"
+          },
+          "text": {
+            "en": "Deleted or replaced a profile by mistake? Click Undo. Fettle also keeps safety copies of the profiles in the controller, so you can bring one back days later.",
+            "pt": "Excluiu ou substituiu um perfil sem querer? Clique em Desfazer. O Fettle também guarda cópias de segurança dos perfis do controle, e você pode trazer um de volta dias depois.",
+            "es": "¿Eliminaste o reemplazaste un perfil sin querer? Haz clic en Deshacer. Fettle también guarda copias de seguridad de los perfiles del mando, y puedes recuperar uno días después."
+          }
+        },
+        {
+          "title": {
+            "en": "A warning before the battery runs out",
+            "pt": "Um aviso antes de a bateria acabar",
+            "es": "Un aviso antes de que se acabe la batería"
+          },
+          "text": {
+            "en": "At 10%, a PS4 or PS5 controller flashes yellow and red and rumbles three times. You can turn this off in Settings.",
+            "pt": "Com 10%, um controle de PS4 ou PS5 pisca em amarelo e vermelho e vibra três vezes. Você pode desativar isso em Configurações.",
+            "es": "Al 10 %, un mando de PS4 o PS5 parpadea en amarillo y rojo y vibra tres veces. Puedes desactivarlo en Configuración."
+          }
+        },
+        {
+          "title": {
+            "en": "Keep your records safe",
+            "pt": "Guarde seus registros com segurança",
+            "es": "Guarda tus registros a salvo"
+          },
+          "text": {
+            "en": "Back up checkups, original calibrations and settings to one file, and restore them here or on another PC.",
+            "pt": "Salve checkups, calibrações originais e configurações em um só arquivo e restaure neste ou em outro PC.",
+            "es": "Guarda chequeos, calibraciones originales y configuración en un solo archivo y restáuralos aquí o en otro PC."
+          }
+        }
+      ]
     }
-  ],
-  "releases": []
+  ]
 }
