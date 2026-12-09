@@ -1,6 +1,6 @@
 [package]
 name = "fettle"
-version = "0.1.0"
+version = "0.1.1"
 description = "Check, calibrate and tune your game controllers"
 authors = ["Rubber Duck Studio"]
 license = "GPL-3.0-only"

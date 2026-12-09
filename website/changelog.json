@@ -1,43 +1,48 @@
 {
-  "next": [
-    {
-      "title": {
-        "en": "Calibrate an 8BitDo Ultimate C for Xbox",
-        "pt": "Calibre um 8BitDo Ultimate C for Xbox",
-        "es": "Calibra un 8BitDo Ultimate C for Xbox"
-      },
-      "text": {
-        "en": "Fettle recognizes this controller and guides you through its own calibration, step by step. It measures the triggers before and after, so you can see if it helped.",
-        "pt": "O Fettle reconhece este controle e guia você pela calibração dele, passo a passo. Ele mede os gatilhos antes e depois, para você ver se ajudou.",
-        "es": "Fettle reconoce este mando y te guía por su propia calibración, paso a paso. Mide los gatillos antes y después, para que veas si ayudó."
-      }
-    },
-    {
-      "title": {
-        "en": "Spots triggers that jump",
-        "pt": "Percebe gatilhos que pulam",
-        "es": "Detecta gatillos que saltan"
-      },
-      "text": {
-        "en": "Some triggers go straight from let go to fully pulled, like a button. The checkup now times each pull and tells you when a trigger skips the middle, instead of calling it fine.",
-        "pt": "Alguns gatilhos vão direto de solto para apertado até o fim, como um botão. O checkup agora cronometra cada aperto e avisa quando um gatilho pula o meio, em vez de dizer que está tudo bem.",
-        "es": "Algunos gatillos pasan directamente de sueltos a apretados hasta el fondo, como un botón. El chequeo ahora cronometra cada pulsación y te avisa cuando un gatillo se salta el medio, en vez de decir que está bien."
-      }
-    },
-    {
-      "title": {
-        "en": "New home on GitHub",
-        "pt": "Novo endereço no GitHub",
-        "es": "Nueva dirección en GitHub"
-      },
-      "text": {
-        "en": "Fettle now lives at github.com/ogabrielkrl/Fettle, and its website at ogabrielkrl.github.io/Fettle. Updates come from there from now on.",
-        "pt": "O Fettle agora fica em github.com/ogabrielkrl/Fettle, e o site em ogabrielkrl.github.io/Fettle. As atualizações vêm de lá daqui em diante.",
-        "es": "Fettle ahora está en github.com/ogabrielkrl/Fettle, y su web en ogabrielkrl.github.io/Fettle. Las actualizaciones llegan desde ahí a partir de ahora."
-      }
-    }
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "0.1.1",
+      "date": "2026-12-09",
+      "changes": [
+        {
+          "title": {
+            "en": "Calibrate an 8BitDo Ultimate C for Xbox",
+            "pt": "Calibre um 8BitDo Ultimate C for Xbox",
+            "es": "Calibra un 8BitDo Ultimate C for Xbox"
+          },
+          "text": {
+            "en": "Fettle recognizes this controller and guides you through its own calibration, step by step. It measures the triggers before and after, so you can see if it helped.",
+            "pt": "O Fettle reconhece este controle e guia você pela calibração dele, passo a passo. Ele mede os gatilhos antes e depois, para você ver se ajudou.",
+            "es": "Fettle reconoce este mando y te guía por su propia calibración, paso a paso. Mide los gatillos antes y después, para que veas si ayudó."
+          }
+        },
+        {
+          "title": {
+            "en": "Spots triggers that jump",
+            "pt": "Percebe gatilhos que pulam",
+            "es": "Detecta gatillos que saltan"
+          },
+          "text": {
+            "en": "Some triggers go straight from let go to fully pulled, like a button. The checkup now times each pull and tells you when a trigger skips the middle, instead of calling it fine.",
+            "pt": "Alguns gatilhos vão direto de solto para apertado até o fim, como um botão. O checkup agora cronometra cada aperto e avisa quando um gatilho pula o meio, em vez de dizer que está tudo bem.",
+            "es": "Algunos gatillos pasan directamente de sueltos a apretados hasta el fondo, como un botón. El chequeo ahora cronometra cada pulsación y te avisa cuando un gatillo se salta el medio, en vez de decir que está bien."
+          }
+        },
+        {
+          "title": {
+            "en": "New home on GitHub",
+            "pt": "Novo endereço no GitHub",
+            "es": "Nueva dirección en GitHub"
+          },
+          "text": {
+            "en": "Fettle now lives at github.com/ogabrielkrl/Fettle, and its website at ogabrielkrl.github.io/Fettle. Updates come from there from now on.",
+            "pt": "O Fettle agora fica em github.com/ogabrielkrl/Fettle, e o site em ogabrielkrl.github.io/Fettle. As atualizações vêm de lá daqui em diante.",
+            "es": "Fettle ahora está en github.com/ogabrielkrl/Fettle, y su web en ogabrielkrl.github.io/Fettle. Las actualizaciones llegan desde ahí a partir de ahora."
+          }
+        }
+      ]
+    },
     {
       "version": "0.1.0",
       "date": "2026-12-08",
