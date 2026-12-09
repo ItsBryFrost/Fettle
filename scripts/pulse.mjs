@@ -20,7 +20,7 @@ copyFileSync("LICENSE", join(folder, "LICENSE.txt"));
 copyFileSync("THIRD-PARTY.txt", join(folder, "THIRD-PARTY.txt"));
 copyFileSync(join("public", "models", "CREDITS.md"), join(folder, "3D-MODELS.txt"));
 const read = `Fettle Pulse ${version} (${commit}), the test edition of Fettle, by Rubber Duck Studio
-Source code: https://github.com/ItsBryFrost/Fettle (GPL-3.0)
+Source code: https://github.com/ogabrielkrl/Fettle (GPL-3.0)
 
 EN  1. Extract the whole zip into a folder.
     2. Open FettlePulse.exe. If Windows warns you, click More info, then Run anyway.

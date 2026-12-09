@@ -499,7 +499,7 @@ for (const b of all(".langs button")) {
     words();
   });
 }
-for (const a of all<HTMLAnchorElement>("[data-download]")) a.href = `https://github.com/ItsBryFrost/Fettle/releases/download/v${version}/${file}`;
+for (const a of all<HTMLAnchorElement>("[data-download]")) a.href = `https://github.com/ogabrielkrl/Fettle/releases/download/v${version}/${file}`;
 
 words();
 pose();

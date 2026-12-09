@@ -2,7 +2,7 @@
 
 Checks, calibrates and tunes game controllers on Windows. By Rubber Duck Studio.
 
-**Get it:** from [Releases](https://github.com/ItsBryFrost/Fettle/releases), for Windows 10 and 11. Windows may warn about it, because Fettle has no paid certificate:
+**Get it:** from [Releases](https://github.com/ogabrielkrl/Fettle/releases), for Windows 10 and 11. Windows may warn about it, because Fettle has no paid certificate:
 click **More info**, then **Run anyway**.
 
 **What it does:** it recognizes controllers, shows them moving live, and
@@ -166,7 +166,7 @@ The version number lives in `package.json`.
 
 ## Website
 
-`website/` is https://itsbryfrost.github.io/Fettle/. It uses the app's 3D models and drawing code. `npm run website` opens it at
+`website/` is https://ogabrielkrl.github.io/Fettle/. It uses the app's 3D models and drawing code. `npm run website` opens it at
 http://localhost:1440/Fettle/, and `npm run website:build` builds it into `website/dist`. GitHub puts it online when it changes
 on `main` and when a release is published, always with the newest published version.
 

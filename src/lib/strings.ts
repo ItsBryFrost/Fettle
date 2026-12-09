@@ -1015,9 +1015,9 @@ export const STRINGS = {
   "set.about": ["About", "Sobre", "Acerca de"],
   "set.version": ["Fettle {v}, made by Rubber Duck Studio", "Fettle {v}, feito pelo Rubber Duck Studio", "Fettle {v}, hecho por Rubber Duck Studio"],
   "set.made": [
-    "Made by Rubber Duck Studio. Free, with its source code at github.com/ItsBryFrost/Fettle (GPL-3.0). The licenses of the libraries it uses are in its folder, in THIRD-PARTY.txt.",
-    "Feito por Rubber Duck Studio. Grátis, com o código em github.com/ItsBryFrost/Fettle (GPL-3.0). As licenças das bibliotecas que ele usa estão na pasta dele, em THIRD-PARTY.txt.",
-    "Hecho por Rubber Duck Studio. Gratis, con su código en github.com/ItsBryFrost/Fettle (GPL-3.0). Las licencias de las bibliotecas que usa están en su carpeta, en THIRD-PARTY.txt.",
+    "Made by Rubber Duck Studio. Free, with its source code at github.com/ogabrielkrl/Fettle (GPL-3.0). The licenses of the libraries it uses are in its folder, in THIRD-PARTY.txt.",
+    "Feito por Rubber Duck Studio. Grátis, com o código em github.com/ogabrielkrl/Fettle (GPL-3.0). As licenças das bibliotecas que ele usa estão na pasta dele, em THIRD-PARTY.txt.",
+    "Hecho por Rubber Duck Studio. Gratis, con su código en github.com/ogabrielkrl/Fettle (GPL-3.0). Las licencias de las bibliotecas que usa están en su carpeta, en THIRD-PARTY.txt.",
   ],
   "set.privacy": [
     "No tracking, no ads, no data collection. Fettle only goes online to look for new versions on GitHub and to download the ones you choose.",

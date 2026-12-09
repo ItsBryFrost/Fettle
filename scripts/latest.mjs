@@ -24,7 +24,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const folder = `${process.env.CARGO_TARGET_DIR ?? "src-tauri/target"}/release/bundle/nsis`;
   const installer = `${folder}/Fettle_${version}_x64-setup.exe`;
   if (!existsSync(installer)) throw new Error(`${installer} isn't there`);
-  const from = process.argv[2] ?? `https://github.com/ItsBryFrost/Fettle/releases/download/v${version}`;
+  const from = process.argv[2] ?? `https://github.com/ogabrielkrl/Fettle/releases/download/v${version}`;
   const signature = readFileSync(`${installer}.sig`, "utf8").trim();
   writeFileSync(`${folder}/latest.json`, JSON.stringify(latest(version, signature, from, changelog), null, 2) + "\n");
   console.log(`latest.json for ${version} is ready`);

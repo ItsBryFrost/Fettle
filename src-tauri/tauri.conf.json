@@ -33,7 +33,7 @@
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": true,
-    "homepage": "https://github.com/ItsBryFrost/Fettle",
+    "homepage": "https://github.com/ogabrielkrl/Fettle",
     "targets": ["nsis"],
     "resources": { "../LICENSE": "LICENSE.txt", "../THIRD-PARTY.txt": "THIRD-PARTY.txt", "../public/models/CREDITS.md": "3D-MODELS.txt" },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
@@ -46,7 +46,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRCNUJBQjhDMTZGMTIzQkYKUldTL0kvRVdqS3RiUzcxbjN5bjRDS0dLSlN3RTVseUdzbWl2S0h1c3RnSndTMmxsTHppKzZ3L3gK",
-      "endpoints": ["https://github.com/ItsBryFrost/Fettle/releases/latest/download/latest.json"],
+      "endpoints": ["https://github.com/ogabrielkrl/Fettle/releases/latest/download/latest.json"],
       "windows": { "installMode": "passive" }
     }
   }

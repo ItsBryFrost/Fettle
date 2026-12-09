@@ -1,5 +1,5 @@
 /** Where reports go. `src-tauri/src/problem.rs` only opens this page. */
-const ISSUES = "https://github.com/ItsBryFrost/Fettle/issues/new?";
+const ISSUES = "https://github.com/ogabrielkrl/Fettle/issues/new?";
 
 /** Windows doesn't open longer addresses reliably. */
 const LONGEST = 2000;

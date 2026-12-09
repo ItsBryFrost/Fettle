@@ -1,4 +1,4 @@
-# Puts website/ on https://itsbryfrost.github.io/Fettle/. It offers the newest published version, never a draft.
+# Puts website/ on https://ogabrielkrl.github.io/Fettle/. It offers the newest published version, never a draft.
 name: Website
 
 on:

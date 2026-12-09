@@ -8,7 +8,7 @@ use crate::{
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
-const ISSUES: &str = "https://github.com/ItsBryFrost/Fettle/issues/new?";
+const ISSUES: &str = "https://github.com/ogabrielkrl/Fettle/issues/new?";
 
 /// In English, like the log, because it's for the people who fix it.
 #[tauri::command]

@@ -27,11 +27,11 @@ can't be updated anymore, and everyone has to download Fettle again.
 The release build reads them from two secrets of this repository:
 
 ```powershell
-Get-Content -Raw "$env:USERPROFILE\.tauri\fettle.key" | gh secret set TAURI_SIGNING_PRIVATE_KEY -R ItsBryFrost/Fettle
+Get-Content -Raw "$env:USERPROFILE\.tauri\fettle.key" | gh secret set TAURI_SIGNING_PRIVATE_KEY -R ogabrielkrl/Fettle
 ```
 
 ```powershell
-Get-Content -Raw "$env:USERPROFILE\.tauri\fettle.key.password" | gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R ItsBryFrost/Fettle
+Get-Content -Raw "$env:USERPROFILE\.tauri\fettle.key.password" | gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R ogabrielkrl/Fettle
 ```
 
 ## Trying an update without publishing it
