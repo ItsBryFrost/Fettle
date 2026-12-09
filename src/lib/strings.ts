@@ -143,7 +143,12 @@ export const STRINGS = {
     "Empuja cada stick hasta el tope y deja que vuelva solo, cuatro veces. Usa una dirección distinta cada vez.",
   ],
   "do.roll": ["Roll each stick around its edge, two slow circles in the same direction.", "Gire cada analógico pela borda, duas voltas lentas na mesma direção.", "Gira cada stick por el borde, dos vueltas lentas en la misma dirección."],
-  "do.triggers": ["Pull each trigger all the way, then let go.", "Aperte cada gatilho até o fim e solte.", "Aprieta cada gatillo hasta el fondo y suéltalo."],
+  "do.triggers": ["Pull each trigger slowly, all the way, then let go.", "Aperte cada gatilho devagar, até o fim, e solte.", "Aprieta cada gatillo despacio, hasta el fondo, y suéltalo."],
+  "checkup.slower": [
+    "That was too quick to see the trigger move. Pull it again, more slowly. If it always jumps to full, click \"It can't do more\".",
+    "Foi rápido demais para ver o gatilho se mover. Aperte de novo, mais devagar. Se ele sempre pula para o máximo, clique em \"Ele não faz mais que isso\".",
+    "Fue demasiado rápido para ver moverse el gatillo. Apriétalo otra vez, más despacio. Si siempre salta al máximo, haz clic en \"No puede hacer más\".",
+  ],
   "do.buttons": [
     "Press the marked buttons, in any order. Click both sticks in too. The middle button with the logo isn't needed.",
     "Aperte os botões marcados, em qualquer ordem. Clique também os dois analógicos. O botão do meio, com o logo, não é necessário.",
@@ -164,6 +169,16 @@ export const STRINGS = {
   "find.reach.problem": ["it can't reach the edge on one side, so full speed may not work there.", "não chega à borda em um dos lados, então a velocidade máxima pode não funcionar ali.", "no llega al borde en un lado, así que la velocidad máxima puede no funcionar ahí."],
   "find.trigger.watch": ["it doesn't quite go from zero to full.", "não vai exatamente de zero ao máximo.", "no va exactamente de cero al máximo."],
   "find.trigger.problem": ["it doesn't let go fully or doesn't reach full.", "não solta por completo ou não chega ao máximo.", "no se suelta del todo o no llega al máximo."],
+  "find.jump.watch": [
+    "it barely moves between zero and full.",
+    "quase não passa pelos valores entre zero e o máximo.",
+    "casi no pasa por los valores entre cero y el máximo.",
+  ],
+  "find.jump.problem": [
+    "it jumps from zero to full with almost nothing in between, like a button. Games can't use half of it.",
+    "pula do zero ao máximo quase sem nada no meio, como um botão. Os jogos não conseguem usar só metade dele.",
+    "salta de cero al máximo casi sin nada en medio, como un botón. Los juegos no pueden usar solo la mitad.",
+  ],
   "find.buttons": ["Didn't respond: {list}.", "Não responderam: {list}.", "No respondieron: {list}."],
   "find.stuck": ["Pressed with nobody touching: {list}.", "Apertados sem ninguém tocar: {list}.", "Pulsados sin que nadie los toque: {list}."],
   "row.center": ["Off center", "Fora do centro", "Fuera del centro"],
@@ -435,6 +450,17 @@ export const STRINGS = {
     "Calibra una vez más, despacio. Si sigue así, actualiza el mando con Ultimate Software X de 8BitDo o consulta a 8BitDo: el gatillo puede estar gastado.",
   ],
   "own.again": ["Calibrate again", "Calibrar de novo", "Calibrar de nuevo"],
+  "own.jumpsBefore": [
+    "A trigger jumps from zero to full with almost nothing in between. Calibrating may fix that.",
+    "Um gatilho pula do zero ao máximo quase sem nada no meio. Calibrar pode resolver isso.",
+    "Un gatillo salta de cero al máximo casi sin nada en medio. Calibrar puede arreglarlo.",
+  ],
+  "own.jumps": ["A trigger still jumps to full", "Um gatilho ainda pula para o máximo", "Un gatillo todavía salta al máximo"],
+  "own.jumpsText": [
+    "It goes from zero to full with almost nothing in between. Measure again, pulling very slowly. If it still jumps, calibrate once more, then update the controller with 8BitDo's Ultimate Software X, or ask 8BitDo: the trigger may be faulty.",
+    "Ele vai do zero ao máximo quase sem nada no meio. Meça de novo, apertando bem devagar. Se ainda pular, calibre mais uma vez, depois atualize o controle com o Ultimate Software X da 8BitDo ou fale com a 8BitDo: o gatilho pode estar com defeito.",
+    "Va de cero al máximo casi sin nada en medio. Mide otra vez, apretando muy despacio. Si sigue saltando, calibra una vez más, luego actualiza el mando con Ultimate Software X de 8BitDo o consulta a 8BitDo: el gatillo puede estar defectuoso.",
+  ],
 
   // ---------- Lights and triggers ----------
   "light.title": ["Light", "Luz", "Luz"],

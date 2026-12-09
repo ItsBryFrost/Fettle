@@ -16,7 +16,15 @@ export type StickResult = {
   settled: Point[];
   reach: Reach;
 };
-export type TriggerResult = { rest: number; peak: number };
+export type TriggerResult = {
+  rest: number;
+  peak: number;
+  /**
+   * The slowest pull from nearly let go to nearly full, in ms. Absent if it never got that far, and in
+   * checkups from before Fettle measured it.
+   */
+  travel?: number;
+};
 export type Result = {
   family: Family;
   name: string | null;
@@ -128,16 +136,56 @@ export class StickTest {
   }
 }
 
+/** Between these, a trigger is on its way. */
+const LOW = 0.1;
+const HIGH = 0.9;
+/**
+ * Pulled slowly, a working trigger takes far longer than this to cross the middle. One that jumps
+ * there in a frame or two works like a button: no half throttle in a game.
+ */
+export const JUMP_MS = 120;
+
+/** Times each pull across the middle, and keeps the slowest. */
+export class Travel {
+  slowest: number | undefined;
+  private since: number | null = null;
+  watch(value: number, now: number) {
+    if (value <= LOW) this.since = null;
+    else if (value < HIGH) this.since ??= now;
+    else if (this.since !== -1) {
+      // Straight from let go to full counts as no time at all.
+      this.slowest = Math.max(this.slowest ?? 0, this.since === null ? 0 : now - this.since);
+      this.since = -1;
+    }
+  }
+}
+
+/** It reached full, but jumped there every time. */
+export const jumps = (t: TriggerResult) => t.travel !== undefined && t.travel < JUMP_MS;
+
 class TriggerTest {
   rest = 0;
   peak = 0;
   value = 0;
-  watch(value: number) {
+  travel = new Travel();
+  watch(value: number, now: number) {
     this.value = value;
     this.peak = Math.max(this.peak, value);
+    this.travel.watch(value, now);
   }
-  get done() {
+  private get pulled() {
     return this.peak >= 0.98 && this.value <= this.rest + 0.05;
+  }
+  /** Pulled all the way and let go, slowly enough to see it move. */
+  get done() {
+    return this.pulled && !this.jumped;
+  }
+  /** So far it only jumped. Pulled slower, a working one shows that it doesn't. */
+  get jumped() {
+    return this.pulled && (this.travel.slowest ?? 0) < JUMP_MS;
+  }
+  result(): TriggerResult {
+    return { rest: this.rest, peak: this.peak, travel: this.travel.slowest };
   }
 }
 
@@ -164,14 +212,14 @@ export class Checkup {
   }
 
   /** Everything the controller said since the last frame. */
-  feed(frame: Frame) {
+  feed(frame: Frame, now = performance.now()) {
     this.frame = frame;
     if (this.step === "roll") {
       this.left.watchRoll(frame.leftTrail);
       this.right.watchRoll(frame.rightTrail);
     } else if (this.step === "triggers") {
-      this.l2.watch(frame.l2);
-      this.r2.watch(frame.r2);
+      this.l2.watch(frame.l2, now);
+      this.r2.watch(frame.r2, now);
     } else if (this.step === "buttons") {
       this.felt |= frame.pressed & ~this.stuck;
     }
@@ -252,6 +300,11 @@ export class Checkup {
   }
 
   /** What to mark on the drawing as still to do. */
+  /** A trigger reached full only by jumping there, so the user should pull it slower. */
+  get jumped() {
+    return this.step === "triggers" && (this.l2.jumped || this.r2.jumped);
+  }
+
   todo(): number {
     if (this.step === "buttons") return buttonsOf(this.family) & ~this.stuck & ~this.felt;
     if (this.step === "triggers") return (this.l2.done ? 0 : L2) | (this.r2.done ? 0 : R2);
@@ -264,8 +317,8 @@ export class Checkup {
       name: this.name,
       left: this.left.result(),
       right: this.right.result(),
-      l2: { rest: this.l2.rest, peak: this.l2.peak },
-      r2: { rest: this.r2.rest, peak: this.r2.peak },
+      l2: this.l2.result(),
+      r2: this.r2.result(),
       missing: buttonsOf(this.family) & ~this.stuck & ~this.felt,
       stuck: this.stuck,
     };
@@ -281,7 +334,7 @@ export function count(bits: number): number {
 // ---------- Score ----------
 
 export type Level = "good" | "watch" | "problem";
-export type Kind = "center" | "return" | "steady" | "reach" | "trigger" | "buttons" | "stuck";
+export type Kind = "center" | "return" | "steady" | "reach" | "trigger" | "jump" | "buttons" | "stuck";
 export type Finding = {
   kind: Kind;
   side?: "left" | "right";
@@ -322,6 +375,9 @@ export const LIMITS = {
   trigger: { fine: 0.03, bad: 0.2, points: 10 },
 } as const;
 
+/** As much as a trigger that misses badly at one end: in a game it's just as hard to use. */
+const JUMP_POINTS = LIMITS.trigger.points;
+
 function judge(kind: keyof typeof LIMITS, side: "left" | "right", value: number | null): Finding {
   const { fine, bad, points } = LIMITS[kind];
   const part = value === null ? 0 : Math.min(1, Math.max(0, (value - fine) / (bad - fine)));
@@ -340,6 +396,8 @@ export function grade(r: Result): Grade {
     );
     const t = side === "left" ? r.l2 : r.r2;
     findings.push(judge("trigger", side, triggerMiss(t)));
+    const jumped = jumps(t);
+    findings.push({ kind: "jump", side, value: t.travel ?? null, lost: jumped ? JUMP_POINTS : 0, level: jumped ? "problem" : "good" });
   }
   const buttons = (kind: "buttons" | "stuck", bits: number, each: number): Finding => ({
     kind,

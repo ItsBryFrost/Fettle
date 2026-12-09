@@ -11,11 +11,13 @@ type Pad = {
   broken?: number;
   stuck?: number;
   triggerMax?: number;
+  /** The left trigger goes from let go to full in one frame. */
+  triggerJumps?: boolean;
   family?: Family;
 };
 
 /** Plays a whole checkup with a pretend controller. */
-function play(pad: Pad = {}): { result: Result; run: Checkup; seconds: number } {
+function play(pad: Pad = {}): { result: Result; run: Checkup; seconds: number; slower: boolean } {
   const family = pad.family ?? "ds4";
   const run = new Checkup(family, null);
   const stops = pad.left ?? [[0, 0]];
@@ -32,7 +34,7 @@ function play(pad: Pad = {}): { result: Result; run: Checkup; seconds: number } 
         ...state, id: "x", left, battery: null, touches: [], rate: 250,
         leftTrail: [left], rightTrail: [state.right], pressed: state.buttons,
       };
-      run.feed(frame);
+      run.feed(frame, now);
       now += 16;
       run.tick(now);
     }
@@ -53,8 +55,11 @@ function play(pad: Pad = {}): { result: Result; run: Checkup; seconds: number } 
     return { left: [Math.cos(a) * r, Math.sin(a) * r], right: [Math.cos(a), -Math.sin(a)] };
   });
   assert.equal(run.step, "triggers");
-  go(300, { l2: pad.triggerMax ?? 1, r2: 1, left: stop, right: [0, 0] });
+  // Pulled slowly, as asked.
+  const slowly = (t: number) => Math.min(1, t / 300);
+  go(400, (t) => ({ l2: (pad.triggerJumps ? 1 : slowly(t)) * (pad.triggerMax ?? 1), r2: slowly(t), left: stop, right: [0, 0] }));
   go(100, { l2: 0, r2: 0 });
+  const slower = run.jumped;
   if (run.step === "triggers") run.next();
   assert.equal(run.step, "buttons");
   for (let bit = 1; bit < 1 << 17; bit <<= 1) {
@@ -62,7 +67,7 @@ function play(pad: Pad = {}): { result: Result; run: Checkup; seconds: number } 
   }
   if (run.step === "buttons") run.next();
   assert.equal(run.step, "done");
-  return { result: run.result(), run, seconds: (now - 1000) / 1000 };
+  return { result: run.result(), run, seconds: (now - 1000) / 1000, slower };
 }
 
 const bad = (r: Result) => grade(r).findings.filter((f) => f.level !== "good").map((f) => `${f.side ?? ""} ${f.kind} ${f.level}`.trim());
@@ -101,6 +106,18 @@ test("dead and stuck buttons, and a weak trigger", () => {
   const stuck = play({ stuck: B.l1 }).result;
   assert.deepEqual([stuck.stuck, stuck.missing, bad(stuck)], [B.l1, 0, ["stuck problem"]]);
   assert.deepEqual(bad(play({ triggerMax: 0.7 }).result), ["left trigger problem"]);
+});
+
+test("a trigger that jumps straight to full is found, and the user is asked to pull slower first", () => {
+  const { result, slower } = play({ triggerJumps: true });
+  assert.ok(slower);
+  assert.equal(result.l2.travel, 0);
+  assert.ok(result.r2.travel! > 200);
+  assert.deepEqual(bad(result), ["left jump problem"]);
+  assert.ok(!play().slower);
+  // Checkups saved before Fettle timed the pull aren't marked down.
+  const old = { ...result, l2: { rest: 0, peak: 1 } };
+  assert.deepEqual(bad(old), []);
 });
 
 test("moving it during the first test starts the three seconds again", () => {

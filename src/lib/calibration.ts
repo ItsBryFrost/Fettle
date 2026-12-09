@@ -1,4 +1,4 @@
-import { LIMITS, RELEASES, StickTest, offCenter, spread, triggerMiss, type TriggerResult } from "./checkup.ts";
+import { LIMITS, RELEASES, StickTest, Travel, jumps, offCenter, spread, triggerMiss, type TriggerResult } from "./checkup.ts";
 import type { Frame, Point } from "./pad.ts";
 
 /** How far off center each stick was left lying, at worst, and whether it stops somewhere else each time. */
@@ -88,10 +88,14 @@ export type Pulled = { left: TriggerResult; right: TriggerResult };
 export class Pulls {
   private now: Sides = { left: 0, right: 0 };
   peak: Sides = { left: 0, right: 0 };
+  private travel = { left: new Travel(), right: new Travel() };
 
-  watch({ l2, r2 }: Pick<Frame, "l2" | "r2">) {
+  watch({ l2, r2 }: Pick<Frame, "l2" | "r2">, at = performance.now()) {
     this.now = { left: l2, right: r2 };
-    for (const side of SIDES) this.peak[side] = Math.max(this.peak[side], this.now[side]);
+    for (const side of SIDES) {
+      this.peak[side] = Math.max(this.peak[side], this.now[side]);
+      this.travel[side].watch(this.now[side], at);
+    }
   }
 
   /** One was pulled, and neither is held now. One that sticks half way still counts as let go. */
@@ -100,13 +104,17 @@ export class Pulls {
   }
 
   measured(): Pulled {
-    const one = (s: "left" | "right") => ({ rest: this.now[s], peak: this.peak[s] });
+    const one = (s: "left" | "right") => ({ rest: this.now[s], peak: this.peak[s], travel: this.travel[s].slowest });
     return { left: one("left"), right: one("right") };
   }
 }
 
 const misses = (p: Pulled): Sides => ({ left: triggerMiss(p.left), right: triggerMiss(p.right) });
 
-export const fullPull = (p: Pulled) => SIDES.every((s) => misses(p)[s] <= LIMITS.trigger.fine);
+/** Both go from zero to full, through everything in between. */
+export const fullPull = (p: Pulled) => SIDES.every((s) => misses(p)[s] <= LIMITS.trigger.fine) && !jumpy(p);
+
+/** At least one trigger only jumps between let go and full. */
+export const jumpy = (p: Pulled) => SIDES.some((s) => jumps(p[s]));
 
 export const comparePulls = (before: Pulled, after: Pulled) => change(misses(before), misses(after), LIMITS.trigger.fine);

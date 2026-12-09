@@ -31,8 +31,9 @@ pub const EIGHT_BIT_DO: u16 = 0x2dc8;
 /// The 8BitDo Ultimate 2 outside Xbox mode, with its switch on D and on BT.
 pub const ULTIMATE_2: u16 = 0x6011;
 pub const ULTIMATE_2_AIR: u16 = 0x6012;
-/// The Ultimate C Wired Controller for Xbox.
-pub const ULTIMATE_C_XBOX: u16 = 0x2027;
+/// The Ultimate C Wired Controller for Xbox. A tester's says 0x2026; 0x2027 was our guess before that.
+pub const ULTIMATE_C_XBOX: u16 = 0x2026;
+pub const ULTIMATE_C_XBOX_TOO: u16 = 0x2027;
 pub const SWITCH_PRO: u16 = 0x2009;
 /// 8BitDo controllers can pretend to be a Switch Pro Controller. Their Bluetooth address still starts like this.
 pub const EIGHT_BIT_DO_ADDRESS: u64 = 0xe417d8;
@@ -63,7 +64,7 @@ pub fn identify(vid: u16, pid: u16) -> Model {
         (EIGHT_BIT_DO, 0x310a | 0x301b..=0x301d) => (EightBitDo, Some("8BitDo Ultimate 2C")),
         (EIGHT_BIT_DO, 0x310b | ULTIMATE_2 | ULTIMATE_2_AIR) => (EightBitDo, Some("8BitDo Ultimate 2")),
         // `src/lib/calibration.ts` knows it by this name.
-        (EIGHT_BIT_DO, ULTIMATE_C_XBOX) => (EightBitDo, Some("8BitDo Ultimate C for Xbox")),
+        (EIGHT_BIT_DO, ULTIMATE_C_XBOX | ULTIMATE_C_XBOX_TOO) => (EightBitDo, Some("8BitDo Ultimate C for Xbox")),
         (EIGHT_BIT_DO, _) => (EightBitDo, Some("8BitDo")),
         _ => (Other, None),
     };

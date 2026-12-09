@@ -156,6 +156,7 @@ function Run({ controller, onDone, onStop }: { controller: Controller; onDone: (
             <Meter label={t(step === "rest" ? "checkup.still" : "checkup.pressed")} value={run.progress()} />
           )}
           {step === "rest" && run.disturbed && <p>{t("checkup.disturbed")}</p>}
+          {run.jumped && <p>{t("checkup.slower")}</p>}
           {step !== "rest" && (
             <button className="btn" disabled={!frame} onClick={() => run.next()}>{t("checkup.enough")}</button>
           )}
@@ -171,7 +172,7 @@ const SIDED = ["center", "return", "steady", "reach", "trigger"] as const;
 function explain(f: Finding, result: Result): string {
   if (f.kind === "buttons") return t("find.buttons", { list: list(buttonNames(result.missing, result.family)) });
   if (f.kind === "stuck") return t("find.stuck", { list: list(buttonNames(result.stuck, result.family)) });
-  const side = f.kind === "trigger"
+  const side = f.kind === "trigger" || f.kind === "jump"
     ? t(f.side === "left" ? "checkup.leftTrigger" : "checkup.rightTrigger")
     : t(f.side === "left" ? "bench.left" : "bench.right");
   return `${side}: ${t(`find.${f.kind}.${f.level === "problem" ? "problem" : "watch"}`)}`;
@@ -186,7 +187,7 @@ function ResultSheet({ now, before, onAgain, onCalibrate }: SheetProps) {
   const worth = findings.filter((f) => f.level !== "good").sort((a, b) => b.lost - a.lost);
   const name = nameOf(now.result);
   const calibrates = now.result.family === "ds4" || now.result.name === "DualSense";
-  const ownWay = now.result.name === ULTIMATE_C && worth.some((f) => f.kind === "center" || f.kind === "reach" || f.kind === "trigger");
+  const ownWay = now.result.name === ULTIMATE_C && worth.some((f) => f.kind === "center" || f.kind === "reach" || f.kind === "trigger" || f.kind === "jump");
   const canHelp = ownWay || (calibrates && worth.some((f) => f.kind === "center"));
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => sheet.current?.focus({ preventScroll: true }), []);

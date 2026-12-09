@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { onFrame, preview, watch } from "../lib/api.ts";
-import { Pulls, comparePulls, fullPull, type Pulled } from "../lib/calibration.ts";
+import { Pulls, comparePulls, fullPull, jumpy, type Pulled } from "../lib/calibration.ts";
 import { percent } from "../lib/format.ts";
 import { t } from "../lib/i18n.ts";
 import { TRIGGERS } from "../lib/models.ts";
@@ -103,6 +103,7 @@ export function OwnCalibration({ controller, here, picker, onHold, onCheckup }: 
         <>
           {says(t("own.do"), t("own.permanent"), 2)}
           {fullPull(before) && <p>{t("own.fine")}</p>}
+          {jumpy(before) && <p>{t("own.jumpsBefore")}</p>}
           <ol className="steps">
             <li>{t("own.step.hold")}</li>
             <li>{t("own.step.roll")}</li>
@@ -128,13 +129,17 @@ export function OwnCalibration({ controller, here, picker, onHold, onCheckup }: 
     case "done": {
       const { before, after } = phase;
       const good = fullPull(after);
+      const jumping = !good && jumpy(after);
       const again = (
         <button className={good ? "btn" : "btn btn-primary"} onClick={() => setPhase({ at: "do", before: after })}>{t("own.again")}</button>
       );
       const checkup = <button className={good ? "btn btn-primary" : "btn"} onClick={onCheckup}>{t("bench.checkup")}</button>;
       body = (
         <>
-          {says(t(good ? "own.good" : `own.${comparePulls(before, after)}`), t(good ? "own.goodText" : "own.againText"))}
+          {says(
+            t(good ? "own.good" : jumping ? "own.jumps" : `own.${comparePulls(before, after)}`),
+            t(good ? "own.goodText" : jumping ? "own.jumpsText" : "own.againText"),
+          )}
           <Ranges before={before} after={after} />
           {good ? <>{checkup}{again}</> : <>{again}{checkup}</>}
           <button className="btn btn-quiet" onClick={() => setPhase({ at: "intro" })}>{t("cal.close")}</button>
